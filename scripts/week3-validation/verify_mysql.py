@@ -28,11 +28,11 @@ def mysql(sql, database=None):
     return result.stdout.strip()
 
 
-def main():
+def main(verifier_type=Verification, week=3, expected_hash_file=None, environment_overrides=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jar", default="/opt/linli/app.jar")
     parser.add_argument("--source-database", default="linli_jiewu")
-    parser.add_argument("--output", default="week3-mysql-results.json")
+    parser.add_argument("--output", default=f"week{week}-mysql-results.json")
     args = parser.parse_args()
     if os.geteuid() != 0:
         parser.error("run using sudo python3 verify_mysql.py")
@@ -44,12 +44,12 @@ def main():
     jar = Path(args.jar).resolve(strict=True)
     service_user = pwd.getpwnam("linli")
     # Values used by DROP/CREATE are always generated here, never supplied by the caller.
-    isolated = "linli_w3v_" + uuid.uuid4().hex[:12]
-    expected_hash_file = Path(__file__).with_name("expected-jar-sha256.txt")
+    isolated = f"linli_w{week}v_" + uuid.uuid4().hex[:12]
+    expected_hash_file = Path(expected_hash_file) if expected_hash_file else Path(__file__).with_name("expected-jar-sha256.txt")
     actual_hash = hashlib.sha256(jar.read_bytes()).hexdigest()
     if expected_hash_file.exists() and expected_hash_file.read_text().strip() != actual_hash:
-        parser.error("deployed JAR differs from the third-week artifact; stop and check deployment")
-    work = Path(tempfile.mkdtemp(prefix="linli-week3-verify-"))
+        parser.error(f"deployed JAR differs from the week-{week} artifact; stop and check deployment")
+    work = Path(tempfile.mkdtemp(prefix=f"linli-week{week}-verify-"))
     work.chmod(0o750)
     os.chown(work, service_user.pw_uid, service_user.pw_gid)
     result = {"checkedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "sourceDataModified": False,
@@ -94,6 +94,7 @@ def main():
         environment.update({"DB_URL": f"jdbc:mysql://127.0.0.1:3306/{isolated}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&connectTimeout=3000&socketTimeout=15000",
                             "DB_USERNAME": isolated, "DB_PASSWORD": password,
                             "JWT_SECRET": base64.b64encode(os.urandom(48)).decode(), "UPLOAD_DIR": str(work / "uploads")})
+        environment.update(environment_overrides or {})
         java = shutil.which("java")
         release = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=10)
         if 'version "17.' not in release.stderr:
@@ -107,7 +108,7 @@ def main():
                                     "--spring.profiles.active=verify", "--server.address=127.0.0.1",
                                     f"--server.port={port}"], cwd=work, env=environment,
                                    stdout=log, stderr=subprocess.STDOUT)
-        verifier = Verification(f"http://127.0.0.1:{port}/api/", sql=lambda sql: mysql(sql, isolated))
+        verifier = verifier_type(f"http://127.0.0.1:{port}/api/", sql=lambda sql: mysql(sql, isolated))
         result["checks"] = verifier.checks
         ready = False
         for _ in range(90):

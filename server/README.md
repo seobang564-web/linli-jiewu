@@ -69,6 +69,6 @@
 
 WebSocket 地址为 `/ws?token=...`，也可单独使用 Bearer 头。仅接受文本 ping/pong 心跳，消息通过 REST 发送。MESSAGE 投递至对方所有连接，BORROW_UPDATED 投递至订单双方；仅在事务成功提交后触发，回滚及幂等重试不推送。Token 过期及心跳超时连接被清理；断线数据以消息游标补拉，客户端负责重连与轮询。
 
-第 4 周最终 Maven verify 共 60 项通过（含 9 项真实 WebSocket 测试），数据库测试使用 H2；本周新版 MySQL、公网与部署验收待执行。运行 `.\scripts\Package-Server.ps1`（仓库根目录）生成 `.artifacts/linli-week4-deploy.zip`。
+第 4 周最终 Maven verify 共 60 项通过（含 9 项真实 WebSocket 测试），数据库测试使用 H2；本周新版云端部署、公网借还回归 36 项、HTTP/WebSocket 13 类验收已于 2026-11-30 通过，MySQL 隔离库的自动调度与故障回滚验证待回传结果。运行 `.\scripts\Package-Server.ps1`（仓库根目录）生成 `.artifacts/linli-week4-deploy.zip`。
 
 超时任务默认每分钟，每批 100 笔；环境变量 BORROW_EXPIRY_CRON/BORROW_EXPIRY_BATCH_SIZE 可覆盖，cron 设为 `-` 禁用。部署后首轮扫描会处理已有的到期 PENDING，其他状态及仅 dueAt 逾期的订单保持原有规则。第 4 周沿用原有七张表，部署脚本会额外核验聊天字段、唯一键与引擎。
