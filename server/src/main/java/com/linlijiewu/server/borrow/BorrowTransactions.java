@@ -11,6 +11,7 @@ import com.linlijiewu.server.common.BusinessException;
 import com.linlijiewu.server.item.ItemMapper;
 import com.linlijiewu.server.item.ItemRow;
 import com.linlijiewu.server.chat.ChatTransactions;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Service
 public class BorrowTransactions {
@@ -19,9 +20,11 @@ public class BorrowTransactions {
     private final BorrowQueries queries;
     private final ObjectMapper json;
     private final ChatTransactions chat;
+    private final ApplicationEventPublisher events;
 
-    public BorrowTransactions(BorrowMapper borrows, ItemMapper items, BorrowQueries queries, ObjectMapper json, ChatTransactions chat) {
-        this.borrows = borrows; this.items = items; this.queries = queries; this.json = json; this.chat = chat;
+    public BorrowTransactions(BorrowMapper borrows, ItemMapper items, BorrowQueries queries, ObjectMapper json,
+                              ChatTransactions chat, ApplicationEventPublisher events) {
+        this.borrows = borrows; this.items = items; this.queries = queries; this.json = json; this.chat = chat; this.events = events;
     }
 
     @Transactional
@@ -50,6 +53,7 @@ public class BorrowTransactions {
         borrows.insert(row);
         if (borrows.reserve(item.id, row.id) != 1) { throw BusinessException.conflict("物品当前不可借用"); }
         log(row.id, borrower, null, row.status, null, now);
+        events.publishEvent(new BorrowUpdated(row.id, row.status, row.ownerId, row.borrowerId));
         return queries.detail(row.id, borrower);
     }
 
@@ -120,6 +124,7 @@ public class BorrowTransactions {
             throw BusinessException.conflict("活动订单已变化");
         }
         log(id, actor, from, next, reason, now);
+        events.publishEvent(new BorrowUpdated(row.id, row.status, row.ownerId, row.borrowerId));
         return queries.detail(id, actor);
     }
 

@@ -7,14 +7,16 @@ import org.springframework.transaction.annotation.Transactional;
 import com.linlijiewu.server.common.BusinessException;
 import com.linlijiewu.server.item.ItemMapper;
 import com.linlijiewu.server.item.ItemRow;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Service
 public class BorrowExpiryTransactions {
     private final BorrowMapper borrows;
     private final ItemMapper items;
+    private final ApplicationEventPublisher events;
 
-    public BorrowExpiryTransactions(BorrowMapper borrows, ItemMapper items) {
-        this.borrows = borrows; this.items = items;
+    public BorrowExpiryTransactions(BorrowMapper borrows, ItemMapper items, ApplicationEventPublisher events) {
+        this.borrows = borrows; this.items = items; this.events = events;
     }
 
     @Transactional
@@ -37,6 +39,7 @@ public class BorrowExpiryTransactions {
         log.borrowId = row.id; log.actorId = null; log.fromStatus = "PENDING"; log.toStatus = "CANCELLED";
         log.reason = row.cancelReason; log.createdAt = cutoff;
         borrows.insertLog(log);
+        events.publishEvent(new BorrowUpdated(row.id, row.status, row.ownerId, row.borrowerId));
         return true;
     }
 }

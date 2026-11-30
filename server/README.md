@@ -1,7 +1,7 @@
 # 服务端
 
 第一周工程：Java 17、Spring Boot 3.5.16、Maven 3.9.11 Wrapper、MyBatis 3.0.5、MySQL 8。
-第 2 周增加注册登录、JWT、个人资料、图片上传和物品管理；第 3 周实现附近检索、借还申请事务、幂等、状态机和订单查询。第 4 周已实现每分钟扫描的 12 小时超时自动取消，以及会话、消息、游标、未读和订单关联的 REST 接口；WebSocket 推送继续推进。WebP 使用 [TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys) 3.15.0 解码后重新编码为 PNG。
+第 2 周增加注册登录、JWT、个人资料、图片上传和物品管理；第 3 周实现附近检索、借还申请事务、幂等、状态机和订单查询。第 4 周已实现每分钟扫描的 12 小时超时自动取消、聊天 REST、订单关联及事务提交后的 WebSocket 推送。WebP 使用 [TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys) 3.15.0 解码后重新编码为 PNG。
 
 ## 构建与测试
 
@@ -60,9 +60,15 @@
 
 另开 PowerShell 7 终端运行 `scripts/Verify-Week3.ps1`，自动创建测试账户/物品，验证申请幂等、借还、拒绝验收、权限、日志和归还后释放，最后下架本次物品。结果不含密码或 Token。脚本默认只允许回环地址；人工执行远端验收需明确指定 `-BaseUrl` 和 `-AllowRemote`，会在该服务创建测试数据。
 
-借还入口为 `/api/borrows`，全部要求 Token；支持 POST 申请、GET 分页、GET `/{id}`、GET `/{id}/logs`，以及 POST `/{id}/accept|reject|cancel|handover|return|confirm-return|deny-return`。状态请求体可省略；有请求体时使用 JSON。接受申请在锁内复核 12 小时到期时间；到期 PENDING 由每分钟扫描自动取消，WebSocket 推送继续推进。阶段 1 服务端 43 项测试通过，详见 [第 4 周记录](../docs/周记录/第4周.md)。
+借还入口为 `/api/borrows`，全部要求 Token；支持 POST 申请、GET 分页、GET `/{id}`、GET `/{id}/logs`，以及 POST `/{id}/accept|reject|cancel|handover|return|confirm-return|deny-return`。状态请求体可省略；有请求体时使用 JSON。接受申请在锁内复核 12 小时到期时间；到期 PENDING 由每分钟扫描自动取消，成功提交后推送双方。阶段测试见 [第 4 周记录](../docs/周记录/第4周.md)。
 `GET /api/items` 提供真实附近检索：参数绑定做经纬度包围框粗筛，Java Haversine 精确过滤，原始距离与半径比较，返回整数 distanceM 后按 distanceM/id 排序。关键词为标题/描述字面子串，`%` 和 `_` 不作为通配符；默认仅 AVAILABLE，不允许查询 OFFLINE。
 
 打包部署见 [部署说明](../docs/部署说明.md)。
 
 聊天入口为 `/api/conversations`，全部要求 Token；创建传 itemId，列表使用 page/size。消息 GET 支持 beforeId/afterId/limit，POST 传 content/clientMsgId，POST `/{id}/read` 清零本人未读。借用申请自动创建/关联会话，已有会话在物品下架后仍可使用。阶段 2 Maven verify 共 51 项通过。
+
+WebSocket 地址为 `/ws?token=...`，也可单独使用 Bearer 头。仅接受文本 ping/pong 心跳，消息通过 REST 发送。MESSAGE 投递至对方所有连接，BORROW_UPDATED 投递至订单双方；仅在事务成功提交后触发，回滚及幂等重试不推送。Token 过期及心跳超时连接被清理；断线数据以消息游标补拉，客户端负责重连与轮询。
+
+第 4 周最终 Maven verify 共 60 项通过（含 9 项真实 WebSocket 测试），数据库测试使用 H2；本周新版 MySQL、公网与部署验收待执行。运行 `.\scripts\Package-Server.ps1`（仓库根目录）生成 `.artifacts/linli-week4-deploy.zip`。
+
+超时任务默认每分钟，每批 100 笔；环境变量 BORROW_EXPIRY_CRON/BORROW_EXPIRY_BATCH_SIZE 可覆盖，cron 设为 `-` 禁用。部署后首轮扫描会处理已有的到期 PENDING，其他状态及仅 dueAt 逾期的订单保持原有规则。第 4 周沿用原有七张表，部署脚本会额外核验聊天字段、唯一键与引擎。

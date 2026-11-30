@@ -35,6 +35,9 @@ mybatis:
     map-underscore-to-camel-case: true
 
 linli:
+  borrow:
+    expiry-cron: "${BORROW_EXPIRY_CRON:0 * * * * *}"
+    expiry-batch-size: ${BORROW_EXPIRY_BATCH_SIZE:100}
   upload-dir: ${UPLOAD_DIR:./uploads}
   jwt:
     secret: ${JWT_SECRET:}
