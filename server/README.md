@@ -1,7 +1,7 @@
 # 服务端
 
 第一周工程：Java 17、Spring Boot 3.5.16、Maven 3.9.11 Wrapper、MyBatis 3.0.5、MySQL 8。
-第 2 周增加注册登录、JWT、个人资料、图片上传和物品管理；第 3 周实现附近检索、借还申请事务、幂等、状态机和订单查询。第 4 周阶段 1 已实现每分钟扫描的 12 小时超时自动取消；聊天接口与推送继续推进。WebP 使用 [TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys) 3.15.0 解码后重新编码为 PNG。
+第 2 周增加注册登录、JWT、个人资料、图片上传和物品管理；第 3 周实现附近检索、借还申请事务、幂等、状态机和订单查询。第 4 周已实现每分钟扫描的 12 小时超时自动取消，以及会话、消息、游标、未读和订单关联的 REST 接口；WebSocket 推送继续推进。WebP 使用 [TwelveMonkeys ImageIO](https://github.com/haraldk/TwelveMonkeys) 3.15.0 解码后重新编码为 PNG。
 
 ## 构建与测试
 
@@ -64,3 +64,5 @@
 `GET /api/items` 提供真实附近检索：参数绑定做经纬度包围框粗筛，Java Haversine 精确过滤，原始距离与半径比较，返回整数 distanceM 后按 distanceM/id 排序。关键词为标题/描述字面子串，`%` 和 `_` 不作为通配符；默认仅 AVAILABLE，不允许查询 OFFLINE。
 
 打包部署见 [部署说明](../docs/部署说明.md)。
+
+聊天入口为 `/api/conversations`，全部要求 Token；创建传 itemId，列表使用 page/size。消息 GET 支持 beforeId/afterId/limit，POST 传 content/clientMsgId，POST `/{id}/read` 清零本人未读。借用申请自动创建/关联会话，已有会话在物品下架后仍可使用。阶段 2 Maven verify 共 51 项通过。

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.linlijiewu.server.common.BusinessException;
 import com.linlijiewu.server.item.ItemMapper;
 import com.linlijiewu.server.item.ItemRow;
+import com.linlijiewu.server.chat.ChatTransactions;
 
 @Service
 public class BorrowTransactions {
@@ -17,9 +18,10 @@ public class BorrowTransactions {
     private final ItemMapper items;
     private final BorrowQueries queries;
     private final ObjectMapper json;
+    private final ChatTransactions chat;
 
-    public BorrowTransactions(BorrowMapper borrows, ItemMapper items, BorrowQueries queries, ObjectMapper json) {
-        this.borrows = borrows; this.items = items; this.queries = queries; this.json = json;
+    public BorrowTransactions(BorrowMapper borrows, ItemMapper items, BorrowQueries queries, ObjectMapper json, ChatTransactions chat) {
+        this.borrows = borrows; this.items = items; this.queries = queries; this.json = json; this.chat = chat;
     }
 
     @Transactional
@@ -41,7 +43,7 @@ public class BorrowTransactions {
         }
         BorrowRow row = new BorrowRow();
         row.itemId = item.id; row.ownerId = item.ownerId; row.borrowerId = borrower;
-        row.conversationId = borrows.conversation(item.id, borrower);
+        row.conversationId = chat.ensureForLockedItem(item, borrower);
         row.status = "PENDING"; row.dueAt = dueAt; row.expiresAt = now.plusHours(12);
         row.note = request.note() == null ? "" : request.note(); row.requestId = requestId;
         row.createdAt = now; row.updatedAt = now; row.itemSnapshot = snapshot(item);

@@ -51,9 +51,6 @@ public interface BorrowMapper {
             """)
     int reserve(@Param("itemId") long itemId, @Param("borrowId") long borrowId);
 
-    @Select("SELECT id FROM conversations WHERE item_id = #{itemId} AND borrower_id = #{borrowerId}")
-    Long conversation(@Param("itemId") long itemId, @Param("borrowerId") long borrowerId);
-
     @Insert("""
             INSERT INTO borrow_logs(borrow_id, actor_id, from_status, to_status, reason, created_at)
             VALUES(#{borrowId}, #{actorId}, #{fromStatus}, #{toStatus}, #{reason}, #{createdAt})
