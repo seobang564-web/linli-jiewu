@@ -5,6 +5,9 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 public interface BorrowMapper {
+    @Select("SELECT id FROM borrows WHERE status = 'PENDING' AND expires_at <= #{now} AND id > #{afterId} ORDER BY id LIMIT #{size}")
+    List<Long> expired(@Param("now") java.time.LocalDateTime now, @Param("afterId") long afterId, @Param("size") int size);
+
     String DETAIL = """
             SELECT b.*, o.nickname AS owner_nickname, o.contact AS owner_contact,
                    u.nickname AS borrower_nickname, u.contact AS borrower_contact
