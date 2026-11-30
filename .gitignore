@@ -28,6 +28,10 @@ server/uploads/
 *.log
 .env
 
+# Python validation caches
+__pycache__/
+*.pyc
+
 # Local build tools and deliverables
 .tools/
 .artifacts/

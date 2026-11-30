@@ -40,4 +40,10 @@ CREATE TABLE conversations (
     borrower_unread INT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_conv_item_borrower UNIQUE(item_id, borrower_id)
 );
-CREATE TABLE messages (id BIGINT PRIMARY KEY);
+CREATE TABLE messages (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY, conversation_id BIGINT NOT NULL REFERENCES conversations(id),
+    sender_id BIGINT NOT NULL REFERENCES users(id), content VARCHAR(1000) NOT NULL,
+    client_msg_id VARCHAR(64) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_msg_client UNIQUE(sender_id, client_msg_id)
+);
+CREATE INDEX idx_msg_conv ON messages(conversation_id, id);

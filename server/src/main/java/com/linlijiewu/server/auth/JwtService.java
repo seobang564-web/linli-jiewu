@@ -35,12 +35,18 @@ public class JwtService {
     }
 
     public long verify(String token) {
+        return authenticate(token).userId();
+    }
+
+    public record Identity(long userId, Instant expiresAt) { }
+
+    public Identity authenticate(String token) {
         try {
             var claims = Jwts.parser().verifyWith(key).requireIssuer("linli-jiewu")
                     .build().parseSignedClaims(token).getPayload();
             long id = Long.parseLong(claims.getSubject());
             if (id <= 0 || claims.getExpiration() == null) { throw new IllegalArgumentException(); }
-            return id;
+            return new Identity(id, claims.getExpiration().toInstant());
         } catch (io.jsonwebtoken.JwtException | IllegalArgumentException exception) {
             throw BusinessException.unauthorized();
         }
