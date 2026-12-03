@@ -196,14 +196,12 @@
     <!-- 消息与聊天 -->
     <string name="messages_title">消息</string>
     <string name="messages_title_en">Messages</string>
-    <string name="messages_notice">订单通知</string>
-    <string name="messages_notice_time">20:30</string>
-    <string name="messages_notice_text">舒煜 已接受你的借用申请：双人帐篷</string>
-    <string name="chat_item_meta">%1$s · 11-22 18:00 前归还</string>
+    <string name="messages_notice">借还提醒</string>
+    <string name="messages_notice_time">›</string>
+    <string name="messages_notice_text">接受申请、交接与归还的进度都会同步到订单页，点击查看</string>
     <string name="chat_online">实时连接中</string>
     <string name="chat_view_order">查看订单</string>
     <string name="chat_input_hint">发消息…</string>
-    <string name="chat_auto_reply">收到～</string>
     <string name="chat_send">发送</string>
 
     <!-- 我的 -->

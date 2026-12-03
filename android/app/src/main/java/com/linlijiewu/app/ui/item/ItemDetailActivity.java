@@ -22,6 +22,7 @@ import com.linlijiewu.app.data.remote.*;
 import com.linlijiewu.app.databinding.ActivityItemDetailBinding;
 import com.linlijiewu.app.ui.common.*;
 import com.linlijiewu.app.ui.auth.AuthActivity;
+import com.linlijiewu.app.ui.chat.ChatActivity;
 import com.linlijiewu.app.ui.publish.PublishActivity;
 import retrofit2.Call;
 
@@ -33,6 +34,7 @@ public class ItemDetailActivity extends AppCompatActivity {
     private long id;
     private ItemData item;
     private Call<?> activeCall;
+    private Call<?> chatCall;
     private LoadingDialog loading;
 
     public static Intent intent(Context context, long id) {
@@ -83,9 +85,9 @@ public class ItemDetailActivity extends AppCompatActivity {
         binding.ownerMeta.setText(getString(R.string.item_created, item.createdAt == null ? "" : item.createdAt.substring(0, Math.min(10, item.createdAt.length()))));
         binding.navigate.setOnClickListener(v -> MapNavigator.walkTo(this, item.pickupLat, item.pickupLng, item.pickupLabel));
         resolveAddress(item.pickupLat, item.pickupLng);
-        binding.ownerRow.setOnClickListener(v -> later(R.string.week2_chat_later));
+        binding.ownerRow.setOnClickListener(v -> chat());
         binding.contact.setEnabled(true); binding.contact.setText(item.isMine ? R.string.item_manage : R.string.detail_chat);
-        binding.contact.setOnClickListener(v -> { if (item.isMine) { menu(); } else { later(R.string.week2_chat_later); } });
+        binding.contact.setOnClickListener(v -> { if (item.isMine) { menu(); } else { chat(); } });
         boolean available = !item.isMine && status == ItemStatus.AVAILABLE;
         binding.apply.setEnabled(available); binding.apply.setAlpha(available ? 1f : 0.45f);
         binding.apply.setOnClickListener(v -> ApplyActivity.open(this, item.id));
@@ -132,12 +134,32 @@ public class ItemDetailActivity extends AppCompatActivity {
             render(value); Toast.makeText(this, R.string.item_offline_done, Toast.LENGTH_SHORT).show();
         }, this::error, loading::dismiss));
     }
+    /** 聊一聊：先用 POST /conversations 获取或创建“物品 + 借用者”会话，再进入聊天页。 */
+    private void chat() {
+        if (item == null) { return; }
+        if (!Session.isLoggedIn(this)) { later(R.string.auth_login_needed); return; }
+        if (chatCall != null) { chatCall.cancel(); }
+        binding.contact.setEnabled(false);
+        var call = ApiClient.authenticated(this).openConversation(new ChatData.Open(item.id)); chatCall = call;
+        call.enqueue(new ApiCallback<>(this, value -> {
+            binding.contact.setEnabled(true);
+            startActivity(ChatActivity.intent(this, value.id,
+                    value.peer == null ? null : value.peer.nickname,
+                    value.item == null ? item.id : value.item.id,
+                    value.item == null ? item.title : value.item.title,
+                    value.item == null ? item.coverUrl : value.item.coverUrl, 0));
+        }, message -> {
+            binding.contact.setEnabled(true);
+            Toast.makeText(this, getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show();
+        }, () -> { }));
+    }
     private void error(String message) {
         Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_INDEFINITE).setAction(R.string.item_retry, v -> load()).show();
     }
     @Override protected void onDestroy() {
         if (places != null) { places.cancel(); }
         if (activeCall != null) { activeCall.cancel(); }
+        if (chatCall != null) { chatCall.cancel(); }
         if (loading != null) { loading.dismiss(); }
         super.onDestroy();
     }
