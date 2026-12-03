@@ -8,10 +8,14 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.linlijiewu.app.R;
+import com.linlijiewu.app.data.local.SearchHistoryStore;
 import com.linlijiewu.app.data.model.Category;
 import com.linlijiewu.app.data.remote.*;
 import com.linlijiewu.app.databinding.*;
@@ -33,6 +37,7 @@ public class BrowseActivity extends AppCompatActivity {
     private int sequence, page, radius = 1000;
     private long total;
     private boolean loading;
+    private SearchHistoryStore history;
 
     public static Intent intent(Context c, Category category) { return new Intent(c, BrowseActivity.class).putExtra(EXTRA_CATEGORY, category.name()); }
 
@@ -40,6 +45,7 @@ public class BrowseActivity extends AppCompatActivity {
         super.onCreate(state); EdgeToEdge.enable(this);
         binding = ActivityBrowseBinding.inflate(getLayoutInflater()); setContentView(binding.getRoot());
         Ui.padTop(binding.header); Ui.padBottom(binding.list); Ui.back(this, binding.back);
+        history = new SearchHistoryStore(this);
         String category = state == null ? getIntent().getStringExtra(EXTRA_CATEGORY) : state.getString(EXTRA_CATEGORY);
         selected = category == null ? null : Ui.category(category);
         radius = state == null ? SearchLocation.radius(this) : state.getInt("radius", 1000);
@@ -56,11 +62,52 @@ public class BrowseActivity extends AppCompatActivity {
                 handler.removeCallbacks(search); sequence++; if (active != null) { active.cancel(); }
                 handler.postDelayed(search, 300);
             }
-            public void afterTextChanged(Editable s) { }
+            public void afterTextChanged(Editable s) { renderHistory(); }
         });
+        // 防抖只负责出结果，历史只在用户确认搜索时记录，避免把半截关键词存进去。
+        binding.searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                rememberQuery();
+                load(true);
+                return true;
+            }
+            return false;
+        });
+        binding.historyClear.setOnClickListener(v -> { history.clear(Session.userId(this)); renderHistory(); });
         renderSide();
     }
-    @Override protected void onResume() { super.onResume(); load(true); }
+    @Override protected void onResume() { super.onResume(); load(true); renderHistory(); }
+
+    /** 记录当前关键词并刷新历史；空白关键词不记录。 */
+    private void rememberQuery() {
+        String keyword = binding.searchInput.getText().toString().trim();
+        if (keyword.isEmpty() || !Session.isLoggedIn(this)) { return; }
+        history.record(Session.userId(this), keyword);
+        renderHistory();
+    }
+
+    /** 搜索框为空时展示最近搜索，点词直接复用；没有历史则整行隐藏。 */
+    private void renderHistory() {
+        if (binding == null) { return; }
+        boolean emptyInput = binding.searchInput.getText().toString().trim().isEmpty();
+        List<String> keywords = emptyInput && Session.isLoggedIn(this)
+                ? history.recent(Session.userId(this), 8) : java.util.Collections.emptyList();
+        binding.history.setVisibility(keywords.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.historyChips.removeAllViews();
+        for (String keyword : keywords) {
+            TextView chip = new TextView(this, null, 0, R.style.Chip);
+            chip.setText(keyword);
+            chip.setOnClickListener(v -> {
+                binding.searchInput.setText(keyword);
+                binding.searchInput.setSelection(keyword.length());
+                rememberQuery();
+                load(true);
+            });
+            ViewGroup.MarginLayoutParams params = new ViewGroup.MarginLayoutParams(-2, -2);
+            params.setMarginEnd(Ui.dp(this, 8));
+            binding.historyChips.addView(chip, params);
+        }
+    }
 
     private void renderSide() {
         binding.sideList.removeAllViews(); addSide(null);

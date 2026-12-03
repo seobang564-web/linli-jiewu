@@ -45,6 +45,17 @@ public interface LinliApi {
     Call<ApiResponse<ItemData>> offline(@Path("id") long id);
     @GET("users/me/items")
     Call<ApiResponse<ItemData.Page>> mine(@Query("page") int page, @Query("size") int size);
+    @POST("conversations")
+    Call<ApiResponse<ChatData.Conversation>> openConversation(@Body ChatData.Open body);
+    @GET("conversations")
+    Call<ApiResponse<ChatData.Page>> conversations(@Query("page") int page, @Query("size") int size);
+    @GET("conversations/{id}/messages")
+    Call<ApiResponse<java.util.List<ChatData.Message>>> messages(@Path("id") long conversationId,
+            @Query("beforeId") Long beforeId, @Query("afterId") Long afterId, @Query("limit") int limit);
+    @POST("conversations/{id}/messages")
+    Call<ApiResponse<ChatData.Message>> sendMessage(@Path("id") long conversationId, @Body ChatData.Send body);
+    @POST("conversations/{id}/read")
+    Call<ApiResponse<ChatData.Unread>> readConversation(@Path("id") long conversationId);
     @Multipart
     @POST("images")
     Call<ApiResponse<ItemData.Uploaded>> upload(@Part MultipartBody.Part file);

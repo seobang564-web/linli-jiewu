@@ -16,7 +16,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.linlijiewu.app.R;
-import com.linlijiewu.app.data.model.Item;
 import com.linlijiewu.app.data.model.ItemStatus;
 
 /** 各页面共用的小工具：尺寸换算、缩略图、状态胶囊、距离文字、系统栏留白。 */
@@ -26,21 +25,6 @@ public final class Ui {
 
     public static int dp(Context context, float value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
-    /** 物品缩略图：浅色底 + 线稿插画。 */
-    public static void thumb(ImageView view, Item item, float radiusDp, float paddingRatio) {
-        Context c = view.getContext();
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(ContextCompat.getColor(c, item.tone));
-        bg.setCornerRadius(dp(c, radiusDp));
-        view.setBackground(bg);
-        view.setImageResource(item.category.illustration);
-        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        view.post(() -> {
-            int pad = Math.round(view.getWidth() * paddingRatio);
-            view.setPadding(pad, pad, pad, pad);
-        });
     }
 
     public static void statusPill(TextView view, ItemStatus status) {
