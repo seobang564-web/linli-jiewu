@@ -12,7 +12,9 @@ import androidx.fragment.app.FragmentTransaction;
 import com.linlijiewu.app.R;
 import com.linlijiewu.app.databinding.ActivityHomeBinding;
 import com.linlijiewu.app.ui.chat.MessagesFragment;
+import com.linlijiewu.app.ui.chat.UnreadCounter;
 import com.linlijiewu.app.ui.common.Motion;
+import com.linlijiewu.app.ui.common.Session;
 import com.linlijiewu.app.ui.common.Ui;
 import com.linlijiewu.app.ui.discover.DiscoverFragment;
 import com.linlijiewu.app.ui.orders.OrdersFragment;
@@ -32,6 +34,7 @@ public class HomeActivity extends AppCompatActivity {
 
     private ActivityHomeBinding binding;
     private String current;
+    private final UnreadCounter unread = new UnreadCounter();
 
     public static Intent intent(Context context, String tab) {
         return new Intent(context, HomeActivity.class).putExtra(EXTRA_TAB, tab)
@@ -124,9 +127,6 @@ public class HomeActivity extends AppCompatActivity {
         setNav(binding.navOrders, binding.navOrdersIcon, TAB_ORDERS, animate);
         setNav(binding.navMessages, binding.navMessagesIcon, TAB_MESSAGES, animate);
         setNav(binding.navProfile, binding.navProfileIcon, TAB_PROFILE, animate);
-        if (TAB_MESSAGES.equals(current)) {
-            binding.navBadge.setVisibility(View.GONE);
-        }
     }
 
     private void setNav(View item, View icon, String tab, boolean animate) {
@@ -137,6 +137,42 @@ public class HomeActivity extends AppCompatActivity {
         if (on && animate) {
             Motion.bounce(icon);
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshUnreadBadge();
+    }
+
+    /**
+     * 未读汇总：进入前台、从聊天页返回、切换账号都会重新统计。
+     * 聊天页读完会话后 unread 会归零，因此回退到这里时角标能自然减少。
+     */
+    /** 供消息列表在切换 Tab 后主动刷新角标（同一个 Activity 不会走 onResume）。 */
+    public void refreshUnreadBadge() {
+        if (!Session.isLoggedIn(this)) {
+            showBadge(0);
+            return;
+        }
+        unread.refresh(this, this::showBadge);
+    }
+
+    private void showBadge(int count) {
+        if (binding == null) {
+            return;
+        }
+        String text = UnreadCounter.text(count);
+        binding.navBadge.setText(text);
+        binding.navBadge.setContentDescription(text.isEmpty()
+                ? null : getString(R.string.messages_unread_badge, count));
+        binding.navBadge.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    @Override
+    protected void onDestroy() {
+        unread.cancel();
+        super.onDestroy();
     }
 
     @Override

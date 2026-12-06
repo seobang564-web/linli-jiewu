@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -14,6 +15,7 @@ import com.linlijiewu.app.data.model.BorrowStatus;
 import com.linlijiewu.app.data.remote.*;
 import com.linlijiewu.app.databinding.*;
 import com.linlijiewu.app.ui.auth.AuthActivity;
+import com.linlijiewu.app.ui.chat.ChatActivity;
 import com.linlijiewu.app.ui.common.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +26,7 @@ public class OrdersFragment extends Fragment {
     private boolean ownerView;
     private BorrowStatus filter;
     private Call<?> active;
+    private Call<?> chatCall;
     private int sequence, page;
     private long total;
     private boolean loading;
@@ -97,11 +100,48 @@ public class OrdersFragment extends Fragment {
             Ui.thumb(row.thumb, order.item, 14, 0); row.title.setText(order.item.title);
             row.hint.setText(order.overdue ? getString(R.string.order_overdue) : order.item.pickupLabel);
             row.chat.setVisibility(View.GONE); row.secondary.setVisibility(View.GONE);
+            bindChat(row.chat, order, peer);
             row.primary.setText(BorrowActions.forUser(order, Session.userId(requireContext())).isEmpty() ? R.string.order_view : R.string.order_handle);
             View.OnClickListener open = v -> startActivity(OrderDetailActivity.intent(requireContext(), order.id));
             row.body.setOnClickListener(open); row.primary.setOnClickListener(open); binding.list.addView(row.getRoot());
         }
         if (!loading && orders.size() < total) { binding.list.addView(Ui.message(requireContext(), getString(R.string.load_more), () -> load(false))); }
+    }
+    /**
+     * 订单行上的聊天入口：已有会话直接进入；借用者还没有会话时用 POST /conversations 创建。
+     * 物主不能对自己的物品创建会话，未建立时隐藏按钮。
+     */
+    private void bindChat(View button, BorrowData order, BorrowData.Person peer) {
+        String peerName = peer == null ? null : peer.nickname;
+        long itemId = order.item == null ? 0 : order.item.id;
+        String itemTitle = order.item == null ? null : order.item.title;
+        String cover = order.item == null ? null : order.item.coverUrl;
+        if (order.conversationId != null) {
+            button.setVisibility(View.VISIBLE);
+            button.setOnClickListener(v -> startActivity(ChatActivity.intent(requireContext(),
+                    order.conversationId, peerName, itemId, itemTitle, cover, order.id)));
+            return;
+        }
+        if (ownerView || itemId <= 0) {
+            button.setVisibility(View.GONE);
+            return;
+        }
+        button.setVisibility(View.VISIBLE);
+        button.setOnClickListener(v -> {
+            button.setEnabled(false);
+            var call = ApiClient.authenticated(requireContext()).openConversation(new ChatData.Open(itemId));
+            chatCall = call;
+            call.enqueue(new ApiCallback<>(requireActivity(), value -> {
+                button.setEnabled(true);
+                if (binding == null) { return; }
+                startActivity(ChatActivity.intent(requireContext(), value.id,
+                        value.peer == null ? peerName : value.peer.nickname,
+                        itemId, itemTitle, cover, order.id));
+            }, message -> {
+                button.setEnabled(true);
+                if (binding != null) { Toast.makeText(requireContext(), getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show(); }
+            }, () -> { }));
+        });
     }
     @Override public void onResume() { super.onResume(); if (binding != null && !isHidden()) { load(true); } }
     @Override public void onHiddenChanged(boolean hidden) { super.onHiddenChanged(hidden); if (!hidden) { load(true); } }
@@ -109,6 +149,6 @@ public class OrdersFragment extends Fragment {
         super.onSaveInstanceState(out); out.putBoolean("owner", ownerView); if (filter != null) { out.putString("filter", filter.name()); }
     }
     @Override public void onDestroyView() {
-        sequence++; if (active != null) { active.cancel(); } binding = null; super.onDestroyView();
+        sequence++; if (active != null) { active.cancel(); } if (chatCall != null) { chatCall.cancel(); } binding = null; super.onDestroyView();
     }
 }

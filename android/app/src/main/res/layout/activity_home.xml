@@ -57,9 +57,9 @@
                         android:minWidth="18dp"
                         android:paddingStart="5dp"
                         android:paddingEnd="5dp"
-                        android:text="3"
                         android:textColor="@color/surface"
-                        android:textSize="11sp" />
+                        android:textSize="11sp"
+                        android:visibility="gone" />
                 </FrameLayout>
                 <TextView android:id="@+id/navMessagesText" style="@style/NavText" android:text="@string/nav_messages" />
             </LinearLayout>

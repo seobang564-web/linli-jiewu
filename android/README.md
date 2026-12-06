@@ -3,7 +3,7 @@
 Java + XML 工程，包名固定为 `com.linlijiewu.app`，最低 API 24。
 启动页为登录注册（`ui/auth/AuthActivity`），进入后是底部导航的首页：发现、订单、消息、我的，中间按钮发布。
 全部页面按 `docs/ui-prototype.html` 实现。第 2 周的注册/登录、发布/编辑、图片上传、物品详情、我的发布已接真实服务端。
-第三周发现/浏览、申请、订单与个人借还统计已接真实接口，页面不再回退到示例物品或固定订单。取物点选择已接高德逆地理与关键词地点搜索；物品详情、订单详情的导航按钮调起高德地图（未安装时打开高德网页版）。聊天仍待接入。第一周服务连接检查页从“我的 → 服务连接”进入。
+第三周发现/浏览、申请、订单与个人借还统计已接真实接口，页面不再回退到示例物品或固定订单。取物点选择已接高德逆地理与关键词地点搜索；物品详情、订单详情的导航按钮调起高德地图（未安装时打开高德网页版）。第四周聊天已接 REST 与 WebSocket、退避重连及游标轮询；第五周增加消息 Tab 未读汇总角标。第一周服务连接检查页从“我的 → 服务连接”进入。
 
 ## 工具版本
 
@@ -32,11 +32,11 @@ debug 可用 `-PdebugMockLocation=纬度,经度` 临时指定联调坐标，rele
 ```
 
 脚本运行 APK 编译、网络层单元测试及 Lint。APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。
-11 项网络/客户端规则测试使用本地 MockWebServer，不请求云服务器；覆盖路径、鉴权、注册、multipart、旧请求 401、图片 URL、真实附近查询编码、借用幂等请求、状态操作和身份按钮规则。
+25 项网络/客户端规则测试使用本地 MockWebServer 或纯函数，不请求云服务器；覆盖路径、鉴权、注册、multipart、旧请求 401、图片 URL、附近查询、借用幂等与状态规则，以及聊天分页/发送/已读、消息状态、时间分隔、WebSocket URL 和未读汇总。
 正式网络请求异步执行，不打印 Token，也不关闭 TLS 证书校验。
 本地双账户验收：先运行 `scripts/Start-Week2-Smoke.ps1`，构建时用 `-PserverBaseUrl=http://10.0.2.2:18080/api/`。A 发布附近物品，B 从附近列表/分类搜索或按编号详情提交借用，A 在“我借出的”接受并确认交接，B 在“我借入的”申请归还，A 确认归还后物品重新可借。附近检索仅显示 AVAILABLE 的真实物品；详情和订单均重新向服务器核对状态。
 申请在发送前按账户和物品保存 requestId 与请求快照，失败重试、页面重建或应用重启继续使用同一请求；重新填写需显式确认。退出登录不会让另一个账户读取这份申请。搜索会取消旧请求并校验递增序号，旧响应不能覆盖新条件。
-草稿暂存 SharedPreferences 和应用私有图片文件，按账户隔离；SQLite 草稿仍由第 3 周负责人实现。Token 会话不接受旧的模拟登录标记。
+草稿和最近搜索存 SQLite，按账户隔离，旧 SharedPreferences 草稿首次读取时迁移；搜索历史保留最近 20 条。Token 会话不接受旧的模拟登录标记。
 
 ## 签名与高德交接
 
@@ -56,10 +56,10 @@ SHA1：97:05:24:BC:CF:1F:98:C9:D5:A8:26:12:55:57:9D:EB:1D:9C:D8:51
 - `ui/auth`、`ui/main`、`ui/discover`、`ui/browse`、`ui/item`、`ui/publish`、`ui/orders`、`ui/chat`、`ui/profile`：各页面。
 - `ui/common`：`Ui` 通用方法、`Motion` 动效、`LoadingDialog` 吉祥物加载弹层、`Session` 登录态。
 - `ui/bootstrap`：第一周服务连接检查页。
-- `data/model`：物品、订单、会话、消息等模型；`data/sample`：示例数据，接口接入后移除。
+- `data/model`：客户端状态与消息等模型；旧聊天示例数据及 Item/Conversation 模型已移除。
 - `data/remote`：Retrofit 接口、DTO、TokenProvider 与拦截器。
 - `data/repository`：页面调用入口。
-- `data/local`、`util` 按后续模块需要添加。
+- `data/local`：SQLite 发布草稿和搜索历史；`util`：地图、图片及时间格式等工具。
 
 ## 界面资源
 

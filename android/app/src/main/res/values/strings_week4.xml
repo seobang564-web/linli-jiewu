@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 即时聊天（第 4 周） -->
+    <string name="chat_peer_default">对方</string>
+    <string name="chat_item_hint">关于这件物品的对话</string>
+    <string name="chat_item_order">订单 #%1$d</string>
+    <string name="chat_loading">正在加载聊天…</string>
+    <string name="chat_empty">还没有消息，先打个招呼吧</string>
+    <string name="chat_load_failed">%1$s，点击重试</string>
+    <string name="chat_open_failed">无法打开会话：%1$s</string>
+    <string name="chat_open_failed_empty">会话信息不完整，请从物品或会话列表进入</string>
+    <string name="chat_sending">发送中</string>
+    <string name="chat_failed">未送达，点击重试</string>
+    <string name="chat_send_failed">发送失败：%1$s</string>
+
+    <!-- 会话列表 -->
+    <string name="messages_loading">正在加载会话…</string>
+    <string name="messages_empty_real">还没有会话。在物品详情页点“聊一聊”即可联系物主</string>
+    <string name="messages_retry">%1$s，点击重试</string>
+    <string name="messages_last_empty">开始聊聊这件物品</string>
+    <string name="messages_login">登录后查看会话，点击登录</string>
+    <string name="messages_unread_badge">%1$d 条未读消息</string>
+
+    <!-- 时间文字 -->
+    <string name="time_today_at">今天 %1$s</string>
+    <string name="time_yesterday_at">昨天 %1$s</string>
+    <string name="time_yesterday">昨天</string>
+
+    <!-- SQLite 草稿与搜索历史 -->
+    <string name="search_history_title">最近搜索</string>
+    <string name="search_history_clear">清除</string>
+</resources>

@@ -20,7 +20,6 @@
     <string name="item_offline_done">物品已下架</string>
     <string name="item_own">这是你发布的物品</string>
     <string name="week2_borrow_later">借用申请功能将在第 3 周接入</string>
-    <string name="week2_chat_later">聊天功能将在第 4 周接入</string>
     <string name="my_items_title">我的发布</string>
     <string name="my_items_empty">还没有发布物品</string>
     <string name="item_open_id">按编号查看物品</string>

@@ -42,7 +42,7 @@ public class OrderDetailActivity extends AppCompatActivity {
             BorrowStatus.BORROWING, BorrowStatus.RETURNING, BorrowStatus.COMPLETED};
 
     private ActivityOrderDetailBinding binding;
-    private Call<?> detailCall, logCall, actionCall;
+    private Call<?> detailCall, logCall, actionCall, chatCall;
     private long id;
     private int sequence;
     private boolean changing;
@@ -134,7 +134,41 @@ public class OrderDetailActivity extends AppCompatActivity {
         addInfo(R.string.order_created, Ui.date(order.createdAt)); addInfo(R.string.order_note, order.note);
         addInfo(R.string.order_no, Long.toString(order.id));
         if (order.cancelReason != null) { addInfo(R.string.order_action_reason, order.cancelReason); }
+        bindChat(peer);
         renderActions();
+    }
+    /**
+     * “联系对方”入口：已有会话直接进入；借用者还没有会话时创建，物主未建立会话时隐藏按钮。
+     */
+    private void bindChat(BorrowData.Person peer) {
+        boolean owner = order.owner != null && order.owner.id == Session.userId(this);
+        long itemId = order.item == null ? 0 : order.item.id;
+        String itemTitle = order.item == null ? null : order.item.title;
+        String cover = order.item == null ? null : order.item.coverUrl;
+        if (order.conversationId != null) {
+            binding.contactOwner.setVisibility(View.VISIBLE);
+            binding.contactOwner.setOnClickListener(v -> startActivity(ChatActivity.intent(this,
+                    order.conversationId, peer == null ? null : peer.nickname, itemId, itemTitle, cover, order.id)));
+            return;
+        }
+        if (owner || itemId <= 0) {
+            binding.contactOwner.setVisibility(View.GONE);
+            return;
+        }
+        binding.contactOwner.setVisibility(View.VISIBLE);
+        binding.contactOwner.setOnClickListener(v -> {
+            binding.contactOwner.setEnabled(false);
+            var call = ApiClient.authenticated(this).openConversation(new ChatData.Open(itemId)); chatCall = call;
+            call.enqueue(new ApiCallback<>(this, value -> {
+                binding.contactOwner.setEnabled(true);
+                startActivity(ChatActivity.intent(this, value.id,
+                        value.peer == null ? (peer == null ? null : peer.nickname) : value.peer.nickname,
+                        itemId, itemTitle, cover, order.id));
+            }, message -> {
+                binding.contactOwner.setEnabled(true);
+                Toast.makeText(this, getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show();
+            }, () -> { }));
+        });
     }
     private void renderActions() {
         binding.stateActions.removeAllViews();
@@ -181,7 +215,7 @@ public class OrderDetailActivity extends AppCompatActivity {
     @Override protected void onDestroy() {
         if (places != null) { places.cancel(); }
         sequence++; if (detailCall != null) { detailCall.cancel(); } if (logCall != null) { logCall.cancel(); }
-        if (actionCall != null) { actionCall.cancel(); } super.onDestroy();
+        if (actionCall != null) { actionCall.cancel(); } if (chatCall != null) { chatCall.cancel(); } super.onDestroy();
     }
 
     private void renderSteps(int current) {

@@ -19,6 +19,7 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.snackbar.Snackbar;
 import com.linlijiewu.app.BuildConfig;
 import com.linlijiewu.app.R;
+import com.linlijiewu.app.data.local.DraftStore;
 import com.linlijiewu.app.data.model.Category;
 import com.linlijiewu.app.data.remote.*;
 import com.linlijiewu.app.databinding.ActivityPublishBinding;
@@ -53,6 +54,7 @@ public class PublishActivity extends AppCompatActivity {
     private Call<?> activeCall;
     private LoadingDialog loading;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private DraftStore drafts;
 
     private final ActivityResultLauncher<Intent> pickupLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -85,6 +87,7 @@ public class PublishActivity extends AppCompatActivity {
             finish(); return;
         }
         editId = getIntent().getLongExtra(EXTRA_EDIT_ID, 0);
+        drafts = new DraftStore(this);
         api = ApiClient.authenticated(this);
         EdgeToEdge.enable(this);
         binding = ActivityPublishBinding.inflate(getLayoutInflater());
@@ -110,23 +113,41 @@ public class PublishActivity extends AppCompatActivity {
         Motion.stagger(binding.content, 200);
     }
 
-    private SharedPreferences draft() {
-        return getSharedPreferences("publish_draft_" + Session.userId(this), MODE_PRIVATE);
-    }
     private File photoFile() { return new File(getFilesDir(), "publish-photo-" + Session.userId(this) + "-" + editId + ".jpg"); }
+
+    /** 草稿已改为 SQLite；第一次读取时把旧版本的 SharedPreferences 草稿搬过来，避免升级后丢失。 */
     private void restoreDraft() {
-        SharedPreferences d = draft();
-        binding.titleInput.setText(d.getString("title", ""));
-        binding.descInput.setText(d.getString("desc", ""));
-        try { category = Category.valueOf(d.getString("category", "CAMPING")); }
-        catch (IllegalArgumentException ignored) { category = Category.CAMPING; }
-        pickupLabel = d.getString("pickup", null);
-        imageId = d.getString("image_id", null);
-        if (d.contains("lat") && d.contains("lng")) {
-            try {
-                pickupLat = Double.valueOf(d.getString("lat", "")); pickupLng = Double.valueOf(d.getString("lng", ""));
-            } catch (NumberFormatException ignored) { pickupLat = null; pickupLng = null; }
-        }
+        DraftStore.Draft draft = drafts.load(Session.userId(this));
+        if (draft == null) { draft = migrateLegacyDraft(); }
+        if (draft == null) { return; }
+        binding.titleInput.setText(draft.title);
+        binding.descInput.setText(draft.description);
+        try { category = Category.valueOf(draft.category); }
+        catch (IllegalArgumentException | NullPointerException ignored) { category = Category.CAMPING; }
+        pickupLabel = draft.pickupLabel;
+        imageId = draft.imageId;
+        pickupLat = draft.pickupLat;
+        pickupLng = draft.pickupLng;
+    }
+
+    private DraftStore.Draft migrateLegacyDraft() {
+        SharedPreferences legacy = getSharedPreferences("publish_draft_" + Session.userId(this), MODE_PRIVATE);
+        if (!legacy.contains("title")) { return null; }
+        DraftStore.Draft draft = new DraftStore.Draft();
+        draft.title = legacy.getString("title", "");
+        draft.description = legacy.getString("desc", "");
+        draft.category = legacy.getString("category", Category.CAMPING.name());
+        draft.pickupLabel = legacy.getString("pickup", null);
+        draft.imageId = legacy.getString("image_id", null);
+        try {
+            if (legacy.contains("lat") && legacy.contains("lng")) {
+                draft.pickupLat = Double.valueOf(legacy.getString("lat", ""));
+                draft.pickupLng = Double.valueOf(legacy.getString("lng", ""));
+            }
+        } catch (NumberFormatException ignored) { draft.pickupLat = null; draft.pickupLng = null; }
+        drafts.save(Session.userId(this), draft);
+        legacy.edit().clear().apply();
+        return draft;
     }
     private void loadEdit() {
         setBusy(true);
@@ -201,7 +222,7 @@ public class PublishActivity extends AppCompatActivity {
         var call = editId == 0 ? api.publish(request) : api.edit(editId, request); activeCall = call;
         call.enqueue(new ApiCallback<>(this, item -> {
             published = true;
-            if (editId == 0) { draft().edit().clear().apply(); }
+            if (editId == 0) { drafts.clear(Session.userId(this)); }
             photoFile().delete();
             startActivity(ItemDetailActivity.intent(this, item.id).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
             finish();
@@ -238,11 +259,16 @@ public class PublishActivity extends AppCompatActivity {
     }
     private void saveDraft() {
         if (editId != 0 || binding == null || published) { return; }
-        var editor = draft().edit().putString("title", binding.titleInput.getText().toString())
-                .putString("desc", binding.descInput.getText().toString()).putString("category", category.name())
-                .putString("pickup", pickupLabel).putString("image_id", imageId);
-        if (pickupLat != null && pickupLng != null) { editor.putString("lat", pickupLat.toString()).putString("lng", pickupLng.toString()); }
-        editor.apply();
+        DraftStore.Draft draft = new DraftStore.Draft();
+        draft.title = binding.titleInput.getText().toString();
+        draft.description = binding.descInput.getText().toString();
+        draft.category = category.name();
+        draft.pickupLabel = pickupLabel;
+        draft.pickupLat = pickupLat;
+        draft.pickupLng = pickupLng;
+        draft.imageId = imageId;
+        draft.updatedAt = System.currentTimeMillis();
+        drafts.save(Session.userId(this), draft);
         binding.draftStatus.setText(getString(R.string.publish_draft_saved, new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date())));
     }
     @Override protected void onPause() { super.onPause(); if (!published) { saveDraft(); } }
