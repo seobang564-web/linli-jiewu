@@ -12,7 +12,7 @@ App 名称「邻里借物」，标语：好东西出门串个门，记得回家�
 | 工程骨架 | Android 与 Spring Boot 工程已建立，`/api/hello`、数据库健康检查已上云验收 |
 | 地图定位 | 高德 3D 地图、定位、隐私合规弹窗已接入；debug 可配置固定定位 |
 | 客户端界面 | 登录、发布、详情、附近列表、分类搜索、申请借用、订单、聊天与个人统计已接真实接口；聊天为 REST 发送 + WebSocket 推送 + 5 秒轮询兜底，底栏「消息」带未读汇总角标 |
-| 业务接口 | 已实现账户、JWT、图片上传、物品管理、附近检索及借还事务/状态机；聊天与自动超时任务在 `feature/hanzhaoran-week4-chat-timeout` 分支，合并后客户端聊天即可联调 |
+| 业务接口 | 已实现账户、JWT、图片上传、物品管理、附近检索、借还状态机、12 小时自动取消、聊天 REST 与 WebSocket 推送 |
 
 ### 客户端页面
 
@@ -95,8 +95,10 @@ linli-jiewu/
 macOS / Linux 也可直接在 `android/` 下运行 `./gradlew assembleDebug`。
 
 - APK：`android/app/build/outputs/apk/debug/app-debug.apk`
-- 服务端：`server/target/app.jar`；运行 `.\scripts\Package-Server.ps1` 生成 `.artifacts/linli-week3-deploy.zip`。第 3 周沿用已有借还表；只有尚未完成第 2 周升级的环境才需先执行 `002_images.sql`。
+- 服务端：`server/target/app.jar`；运行 `.\scripts\Package-Server.ps1` 生成 `.artifacts/linli-week4-deploy.zip`。第 3、4 周沿用已有借还与聊天表；只有尚未完成第 2 周升级的环境才需先执行 `002_images.sql`。
 
 本地联调可运行 `scripts/Start-Week2-Smoke.ps1`，使用 H2 测试库和 18080 端口。第三周不新增生产表结构；已有第二周环境保留数据库和图片更新服务即可。
 
-第三周已接通“真实附近检索 → 详情/申请 → 物主接受/交接 → 申请归还 → 物主验收”的客户端及服务端流程。运行 `scripts/Verify-Week3.ps1` 验证 36 项真实 HTTP 检查；结果写入本机忽略目录 `.artifacts/week3-http-results.json`。独立模拟器双账户流程与截图见 `docs/周记录/第3周.md`。云端部署与手机安装新版 APK 均完成后，才能使用这批新接口；自动超时任务与聊天推送留待后续。
+第三周已接通“真实附近检索 → 详情/申请 → 物主接受/交接 → 申请归还 → 物主验收”的客户端及服务端流程。运行 `scripts/Verify-Week3.ps1` 验证 36 项真实 HTTP 检查；结果写入本机忽略目录 `.artifacts/week3-http-results.json`。2026-11-30 已核对第三周云端部署，公网业务 36 项、六类 HTTP 并发及真实 MySQL 临时库八项验收通过；独立模拟器流程与云端验收证据见 [第 3 周记录](docs/周记录/第3周.md)。
+
+第 4 周服务端已实现每分钟超时取消、会话/消息/未读 REST 接口、订单会话关联，以及事务提交后的 MESSAGE/BORROW_UPDATED WebSocket 推送。2026-11-30 已完成本周云端部署，公网借还回归 36 项、HTTP/WebSocket 13 类及真实 MySQL 隔离库 17 项验收全部通过，包含实际自动调度与故障回滚，见 [第 4 周记录](docs/周记录/第4周.md)。本分支已整合客户端聊天、重连/轮询、SQLite 本地数据和未读角标，2026-12-06 的整合验证见同一周记录。手机需安装整合后的新版 APK。

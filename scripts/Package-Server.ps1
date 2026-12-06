@@ -1,4 +1,4 @@
-param([ValidateSet(2, 3)][int]$Week = 3)
+param([ValidateSet(2, 3, 4)][int]$Week = 4)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
