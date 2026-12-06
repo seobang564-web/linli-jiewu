@@ -19,6 +19,7 @@
     <string name="messages_retry">%1$s，点击重试</string>
     <string name="messages_last_empty">开始聊聊这件物品</string>
     <string name="messages_login">登录后查看会话，点击登录</string>
+    <string name="messages_unread_badge">%1$d 条未读消息</string>
 
     <!-- 时间文字 -->
     <string name="time_today_at">今天 %1$s</string>

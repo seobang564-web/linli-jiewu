@@ -141,17 +141,32 @@ final class ChatPush {
         }
     }
 
-    /** ws://host:8080/ws?token=…；地址取自 server.baseUrl（去掉 /api/ 前缀），未登录返回 null。 */
+    /**
+     * ws://host:8080/ws?token=…；地址取自 server.baseUrl（去掉 /api/ 前缀），未登录返回 null。
+     */
     private static String endpoint(Context context) {
         String token = Session.token(context);
-        HttpUrl base = HttpUrl.parse(BuildConfig.SERVER_BASE_URL);
-        if (token == null || base == null) {
+        return token == null ? null : webSocketUrl(BuildConfig.SERVER_BASE_URL, token);
+    }
+
+    /**
+     * OkHttp 的 HttpUrl 只接受 http/https，直接设 ws/wss 会抛 IllegalArgumentException，
+     * 因此先用 http 拼好查询串再把 scheme 换掉。地址非法或缺少 token 时返回 null，页面走轮询兜底。
+     */
+    static String webSocketUrl(String baseUrl, String token) {
+        if (baseUrl == null || token == null) {
             return null;
         }
-        HttpUrl.Builder builder = base.newBuilder()
-                .scheme(base.isHttps() ? "wss" : "ws")
+        HttpUrl base = HttpUrl.parse(baseUrl);
+        if (base == null) {
+            return null;
+        }
+        String httpUrl = base.newBuilder()
                 .encodedPath("/ws")
-                .addQueryParameter("token", token);
-        return builder.build().toString();
+                .query(null)
+                .addQueryParameter("token", token)
+                .build()
+                .toString();
+        return (base.isHttps() ? "wss" : "ws") + httpUrl.substring(httpUrl.indexOf("://"));
     }
 }

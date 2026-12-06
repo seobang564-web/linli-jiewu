@@ -174,6 +174,9 @@ public class MessagesFragment extends Fragment {
         super.onHiddenChanged(hidden);
         if (!hidden && binding != null) {
             load(true);
+            if (requireActivity() instanceof HomeActivity) {
+                ((HomeActivity) requireActivity()).refreshUnreadBadge();
+            }
             Motion.stagger(binding.content, 40);
         }
     }

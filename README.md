@@ -11,7 +11,7 @@ App 名称「邻里借物」，标语：好东西出门串个门，记得回家�
 | --- | --- |
 | 工程骨架 | Android 与 Spring Boot 工程已建立，`/api/hello`、数据库健康检查已上云验收 |
 | 地图定位 | 高德 3D 地图、定位、隐私合规弹窗已接入；debug 可配置固定定位 |
-| 客户端界面 | 登录、发布、详情、附近列表、分类搜索、申请借用、订单、聊天与个人统计已接真实接口；聊天为 REST 发送 + WebSocket 推送 + 5 秒轮询兜底 |
+| 客户端界面 | 登录、发布、详情、附近列表、分类搜索、申请借用、订单、聊天与个人统计已接真实接口；聊天为 REST 发送 + WebSocket 推送 + 5 秒轮询兜底，底栏「消息」带未读汇总角标 |
 | 业务接口 | 已实现账户、JWT、图片上传、物品管理、附近检索及借还事务/状态机；聊天与自动超时任务在 `feature/hanzhaoran-week4-chat-timeout` 分支，合并后客户端聊天即可联调 |
 
 ### 客户端页面
@@ -25,11 +25,19 @@ App 名称「邻里借物」，标语：好东西出门串个门，记得回家�
 | 发布 | 选图压缩 → 上传 → 发布，提交真实交接点坐标；草稿存 SQLite 并按账户隔离，旧版 SharedPreferences 草稿自动迁移 |
 | 取物点选择 | 拖动地图选点，下方列出高德周边地点，支持关键词搜索地点，返回名称与 GCJ-02 坐标 |
 | 订单 / 订单详情 | 真实借入/借出分页、状态筛选、快照、时间轴和按身份显示的七种状态操作 |
-| 消息 / 聊天 | 真实会话列表与未读数、消息分页与时间分隔、REST 发送（clientMsgId 幂等、失败可重试）、进入即清零未读；WebSocket 推送 + 断线退避重连 + 5 秒 `afterId` 轮询兜底 |
+| 消息 / 聊天 | 真实会话列表与未读数、消息分页与时间分隔、REST 发送（clientMsgId 幂等、失败可重试）、进入即清零未读；WebSocket 推送 + 断线退避重连 + 5 秒 `afterId` 轮询兜底；底栏「消息」显示未读汇总（`99+` 封顶），读完自动回落 |
 | 我的 | 真实登录信息、发布与借还数量、分页列表、按编号查看物品、退出登录；保留服务连接入口 |
 
 动效：页面推入 / 弹出转场、发布页上滑、按压缩放、列表错峰进场、数字滚动；
 网络加载时显示吉祥物加载弹层（背景变暗）。系统关闭动画时全部自动跳过。
+
+### 界面截图
+
+第五周的聊天与未读角标（客户端对接本地 mock 契约数据，服务端聊天分支合并后补云端联调截图）：
+
+| 消息列表 | 聊天页 | 底栏未读角标 |
+| --- | --- | --- |
+| <img src="docs/screenshots/week5-chat-list.png" width="240" /> | <img src="docs/screenshots/week5-chat-page.png" width="240" /> | <img src="docs/screenshots/week5-unread-badge.png" width="240" /> |
 
 ## 仓库结构
 
@@ -40,7 +48,7 @@ linli-jiewu/
 │       ├── ui/             各页面：auth、main、discover、browse、item、publish、orders、chat、profile、bootstrap
 │       ├── ui/common/      通用工具：Ui、Motion 动效、LoadingDialog、Session
 │       ├── data/model/     物品、订单、会话等数据模型
-│       ├── data/sample/    示例数据（接口接入后移除）
+│       ├── data/local/     SQLite：发布草稿、搜索历史（按账户隔离）
 │       ├── data/remote/    Retrofit 接口、DTO、拦截器
 │       └── data/repository/
 ├── server/                 服务端（Java 17 + Spring Boot 3 + MyBatis + MySQL 8）
