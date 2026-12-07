@@ -14,6 +14,9 @@ public class ConversationRow {
     public LocalDateTime createdAt;
     public String itemTitle;
     public String imageUrl;
+    public String itemStatus;
+    public Long latestBorrowId;
+    public String latestBorrowStatus;
     public String ownerNickname;
     public String borrowerNickname;
 }

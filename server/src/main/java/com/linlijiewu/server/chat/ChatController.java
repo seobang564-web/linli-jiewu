@@ -28,6 +28,10 @@ public class ChatController {
             @RequestParam(defaultValue = "20") int size, HttpServletRequest request) {
         return ApiResponse.success(queries.list(AuthContext.require(request), page, size));
     }
+    @GetMapping("/unread")
+    public ApiResponse<Map<String, Long>> unread(HttpServletRequest request) {
+        return ApiResponse.success(Map.of("unread", queries.unreadTotal(AuthContext.require(request))));
+    }
     @GetMapping("/{id}/messages")
     public ApiResponse<List<ChatModels.Message>> messages(@PathVariable long id,
             @RequestParam(required = false) Long beforeId, @RequestParam(required = false) Long afterId,
