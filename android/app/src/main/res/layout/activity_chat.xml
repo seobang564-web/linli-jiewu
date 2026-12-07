@@ -66,7 +66,7 @@
         android:paddingEnd="12dp"
         android:paddingBottom="10dp">
 
-        <ImageButton android:id="@+id/more" style="@style/CircleBtn.Field" android:contentDescription="@string/chat_quick_title" android:src="@drawable/ic_plus" />
+        <ImageButton android:id="@+id/more" style="@style/CircleBtn.Field" android:contentDescription="@string/chat_attach_more" android:src="@drawable/ic_plus" />
         <EditText android:id="@+id/input" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:background="@drawable/bg_field" android:hint="@string/chat_input_hint" android:imeOptions="actionSend" android:importantForAutofill="no" android:inputType="text" android:maxLength="1000" android:paddingStart="16dp" android:paddingEnd="16dp" android:textSize="14.5sp" />
         <ImageButton android:id="@+id/send" style="@style/CircleBtn" android:background="@drawable/bg_circle_olive" android:contentDescription="@string/chat_send" android:padding="8dp" android:src="@drawable/ic_send_white" />
     </LinearLayout>

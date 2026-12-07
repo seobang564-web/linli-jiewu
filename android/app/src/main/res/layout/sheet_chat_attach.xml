@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="24dp">
+
+    <TextView style="@style/T.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="@string/chat_attach_title" android:textSize="15sp" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:baselineAligned="false" android:orientation="horizontal">
+
+        <LinearLayout android:id="@+id/attachAlbum" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="?attr/selectableItemBackgroundBorderless" android:gravity="center_horizontal" android:orientation="vertical" android:paddingTop="6dp" android:paddingBottom="6dp">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_circle_field" android:importantForAccessibility="no" android:padding="15dp" android:src="@drawable/ic_image" />
+            <TextView style="@style/T" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/chat_attach_album" android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/attachCamera" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="?attr/selectableItemBackgroundBorderless" android:gravity="center_horizontal" android:orientation="vertical" android:paddingTop="6dp" android:paddingBottom="6dp">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_circle_field" android:importantForAccessibility="no" android:padding="15dp" android:src="@drawable/ic_cam" />
+            <TextView style="@style/T" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/chat_attach_camera" android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/attachLocation" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="?attr/selectableItemBackgroundBorderless" android:gravity="center_horizontal" android:orientation="vertical" android:paddingTop="6dp" android:paddingBottom="6dp">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_circle_field" android:importantForAccessibility="no" android:padding="15dp" android:src="@drawable/ic_pin" />
+            <TextView style="@style/T" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/chat_attach_location" android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/attachFile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="?attr/selectableItemBackgroundBorderless" android:gravity="center_horizontal" android:orientation="vertical" android:paddingTop="6dp" android:paddingBottom="6dp">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_circle_field" android:importantForAccessibility="no" android:padding="15dp" android:src="@drawable/ic_file" />
+            <TextView style="@style/T" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/chat_attach_file" android:textSize="12.5sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

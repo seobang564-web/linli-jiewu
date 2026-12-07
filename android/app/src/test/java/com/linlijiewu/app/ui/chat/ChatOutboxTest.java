@@ -11,7 +11,7 @@ import org.junit.Test;
 public class ChatOutboxTest {
     @Test
     public void sendsOneAtATimeInOrder() {
-        ChatOutbox outbox = new ChatOutbox();
+        ChatOutbox<String> outbox = new ChatOutbox<String>();
         assertTrue(outbox.add("a", "第一条"));
         assertEquals("a", outbox.next());
         assertFalse("在途时不再立即发送", outbox.add("b", "第二条"));
@@ -21,7 +21,7 @@ public class ChatOutboxTest {
         assertEquals("b", outbox.next());
         outbox.sent("b");
         assertEquals("c", outbox.next());
-        assertEquals("第三条", outbox.text("c"));
+        assertEquals("第三条", outbox.item("c"));
         outbox.sent("c");
         assertNull(outbox.next());
         assertFalse(outbox.isPending("a"));
@@ -29,7 +29,7 @@ public class ChatOutboxTest {
 
     @Test
     public void failedMessageKeepsTextAndCanBeRetriedOnce() {
-        ChatOutbox outbox = new ChatOutbox();
+        ChatOutbox<String> outbox = new ChatOutbox<String>();
         outbox.add("a", "会失败");
         outbox.add("b", "后面一条");
         assertEquals("a", outbox.next());
@@ -40,7 +40,7 @@ public class ChatOutboxTest {
         assertFalse("重复点击不会重复排队", outbox.retry("a"));
         outbox.sent("b");
         assertEquals("a", outbox.next());
-        assertEquals("会失败", outbox.text("a"));
+        assertEquals("会失败", outbox.item("a"));
         assertFalse("在途中的消息不能再重试", outbox.retry("a"));
         outbox.sent("a");
         assertFalse("已送达的消息不能重试", outbox.retry("a"));
@@ -48,7 +48,7 @@ public class ChatOutboxTest {
 
     @Test
     public void retryWhenIdleStartsImmediately() {
-        ChatOutbox outbox = new ChatOutbox();
+        ChatOutbox<String> outbox = new ChatOutbox<String>();
         outbox.add("a", "x");
         outbox.next();
         outbox.failed("a");
@@ -58,7 +58,7 @@ public class ChatOutboxTest {
 
     @Test
     public void clearDropsEverything() {
-        ChatOutbox outbox = new ChatOutbox();
+        ChatOutbox<String> outbox = new ChatOutbox<String>();
         outbox.add("a", "x");
         outbox.next();
         outbox.add("b", "y");

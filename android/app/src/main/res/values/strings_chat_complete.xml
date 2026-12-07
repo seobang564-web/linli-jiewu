@@ -14,7 +14,6 @@
     <string name="chat_menu_item">查看物品详情</string>
     <string name="chat_menu_order">查看订单详情</string>
     <string name="chat_menu_refresh">刷新消息</string>
-    <string name="chat_quick_title">快捷短语</string>
     <string name="chat_quick_1">你好，这件物品现在还能借吗？</string>
     <string name="chat_quick_2">什么时候方便交接？</string>
     <string name="chat_quick_3">我已经到交接点了</string>

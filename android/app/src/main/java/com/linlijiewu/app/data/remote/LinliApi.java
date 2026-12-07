@@ -59,6 +59,9 @@ public interface LinliApi {
     @POST("conversations/{id}/read")
     Call<ApiResponse<ChatData.Unread>> readConversation(@Path("id") long conversationId);
     @Multipart
+    @POST("chat-files")
+    Call<ApiResponse<ChatData.FileUploaded>> uploadChatFile(@Part MultipartBody.Part file);
+    @Multipart
     @POST("images")
     Call<ApiResponse<ItemData.Uploaded>> upload(@Part MultipartBody.Part file);
 }

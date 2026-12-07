@@ -5,25 +5,25 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 聊天页的发送队列：连续发送的消息按输入顺序逐条 POST，同一时刻只有一条在途，
- * 保证服务端 id 顺序与屏幕顺序一致；失败的消息保留原文与 clientMsgId，重试时重新排队（服务端按 clientMsgId 幂等）。
+ * 聊天页的发送队列：连续发送的消息（文字、图片、文件、位置）按输入顺序逐条上传并 POST，同一时刻只有一条在途，
+ * 保证服务端 id 顺序与屏幕顺序一致；失败的消息保留草稿与 clientMsgId，重试时重新排队（服务端按 clientMsgId 幂等）。
  * 纯 Java，不依赖 Android，便于单元测试。
  */
-final class ChatOutbox {
-    private final Map<String, String> texts = new LinkedHashMap<>();
+final class ChatOutbox<T> {
+    private final Map<String, T> items = new LinkedHashMap<>();
     private final ArrayDeque<String> queue = new ArrayDeque<>();
     private String inFlight;
 
     /** 新消息入队，返回是否需要立即调用 {@link #next()} 发送。 */
-    boolean add(String clientMsgId, String text) {
-        texts.put(clientMsgId, text);
+    boolean add(String clientMsgId, T item) {
+        items.put(clientMsgId, item);
         queue.addLast(clientMsgId);
         return inFlight == null;
     }
 
     /** 失败消息重新排队；已在队列或在途中的忽略。 */
     boolean retry(String clientMsgId) {
-        if (!texts.containsKey(clientMsgId) || clientMsgId.equals(inFlight) || queue.contains(clientMsgId)) {
+        if (!items.containsKey(clientMsgId) || clientMsgId.equals(inFlight) || queue.contains(clientMsgId)) {
             return false;
         }
         queue.addLast(clientMsgId);
@@ -39,19 +39,19 @@ final class ChatOutbox {
         return inFlight;
     }
 
-    String text(String clientMsgId) {
-        return texts.get(clientMsgId);
+    T item(String clientMsgId) {
+        return items.get(clientMsgId);
     }
 
-    /** 服务端确认：不再需要保留原文。 */
+    /** 服务端确认：不再需要保留草稿。 */
     void sent(String clientMsgId) {
-        texts.remove(clientMsgId);
+        items.remove(clientMsgId);
         if (clientMsgId.equals(inFlight)) {
             inFlight = null;
         }
     }
 
-    /** 发送失败：保留原文等待用户点击重试。 */
+    /** 发送失败：保留草稿等待用户点击重试。 */
     void failed(String clientMsgId) {
         if (clientMsgId.equals(inFlight)) {
             inFlight = null;
@@ -59,11 +59,11 @@ final class ChatOutbox {
     }
 
     boolean isPending(String clientMsgId) {
-        return texts.containsKey(clientMsgId);
+        return items.containsKey(clientMsgId);
     }
 
     void clear() {
-        texts.clear();
+        items.clear();
         queue.clear();
         inFlight = null;
     }
