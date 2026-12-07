@@ -44,6 +44,14 @@ CREATE TABLE messages (
     id BIGINT AUTO_INCREMENT PRIMARY KEY, conversation_id BIGINT NOT NULL REFERENCES conversations(id),
     sender_id BIGINT NOT NULL REFERENCES users(id), content VARCHAR(1000) NOT NULL,
     client_msg_id VARCHAR(64) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    type VARCHAR(16) NOT NULL DEFAULT 'TEXT', attachment_id VARCHAR(64), payload VARCHAR(1024),
     CONSTRAINT uk_msg_client UNIQUE(sender_id, client_msg_id)
 );
 CREATE INDEX idx_msg_conv ON messages(conversation_id, id);
+CREATE INDEX idx_msg_attachment ON messages(attachment_id);
+CREATE TABLE chat_files (
+    file_id VARCHAR(64) PRIMARY KEY, owner_id BIGINT NOT NULL REFERENCES users(id),
+    file_name VARCHAR(100) NOT NULL UNIQUE, original_name VARCHAR(120) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL, size_bytes BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

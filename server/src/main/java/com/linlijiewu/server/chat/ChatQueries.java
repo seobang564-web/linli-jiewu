@@ -6,12 +6,15 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.linlijiewu.server.common.BusinessException;
 
 @Service
 public class ChatQueries {
+    private static final ObjectMapper JSON = new ObjectMapper();
     private final ChatMapper chat;
     public ChatQueries(ChatMapper chat) { this.chat = chat; }
 
@@ -60,7 +63,18 @@ public class ChatQueries {
                 row.latestBorrowId == null ? null : new ChatModels.BorrowRef(row.latestBorrowId, row.latestBorrowStatus));
     }
     static ChatModels.Message message(MessageRow row) {
-        return new ChatModels.Message(row.id, row.conversationId, row.senderId, row.content, row.clientMsgId, offset(row.createdAt));
+        return new ChatModels.Message(row.id, row.conversationId, row.senderId, row.content, row.clientMsgId,
+                offset(row.createdAt), row.type == null ? "TEXT" : row.type, attachment(row.payload));
+    }
+    static ChatModels.Attachment attachment(String payload) {
+        if (payload == null || payload.isEmpty()) { return null; }
+        try { return JSON.readValue(payload, ChatModels.Attachment.class); }
+        catch (JsonProcessingException exception) { return null; }
+    }
+    static String payload(ChatModels.Attachment attachment) {
+        if (attachment == null) { return null; }
+        try { return JSON.writeValueAsString(attachment); }
+        catch (JsonProcessingException exception) { throw new IllegalStateException("附件序列化失败", exception); }
     }
     static OffsetDateTime offset(LocalDateTime value) { return value == null ? null : value.atZone(ZoneId.of("Asia/Shanghai")).toOffsetDateTime(); }
 }

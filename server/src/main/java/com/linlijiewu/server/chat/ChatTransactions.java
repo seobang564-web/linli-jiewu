@@ -42,7 +42,8 @@ public class ChatTransactions {
     }
 
     @Transactional
-    public ChatModels.Message send(long id, long actor, String content, String key) {
+    public ChatModels.Message send(long id, long actor, ChatService.Draft draft, String key) {
+        String content = draft.content();
         ConversationRow conversation = ChatQueries.requireParty(chat.lock(id), actor);
         MessageRow existing = chat.messageByKey(actor, key);
         if (existing != null) {
@@ -50,7 +51,8 @@ public class ChatTransactions {
             return ChatQueries.message(existing);
         }
         MessageRow row = new MessageRow(); row.conversationId = id; row.senderId = actor;
-        row.content = content; row.clientMsgId = key; row.createdAt = LocalDateTime.now(ZoneId.of("Asia/Shanghai")).withNano(0);
+        row.content = content; row.clientMsgId = key; row.type = draft.type(); row.attachmentId = draft.attachmentId();
+        row.payload = ChatQueries.payload(draft.attachment()); row.createdAt = LocalDateTime.now(ZoneId.of("Asia/Shanghai")).withNano(0);
         chat.insertMessage(row);
         String preview = content.substring(0, content.offsetByCodePoints(0, Math.min(100, content.codePointCount(0, content.length()))));
         boolean owner = conversation.ownerId == actor;

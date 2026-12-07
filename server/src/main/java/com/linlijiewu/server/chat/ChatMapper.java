@@ -36,7 +36,10 @@ public interface ChatMapper {
     long unreadTotal(long userId);
     @Select("SELECT * FROM messages WHERE sender_id=#{senderId} AND client_msg_id=#{key}")
     MessageRow messageByKey(@Param("senderId") long senderId, @Param("key") String key);
-    @Insert("INSERT INTO messages(conversation_id,sender_id,content,client_msg_id,created_at) VALUES(#{conversationId},#{senderId},#{content},#{clientMsgId},#{createdAt})")
+    @Insert("""
+            INSERT INTO messages(conversation_id,sender_id,content,client_msg_id,created_at,type,attachment_id,payload)
+            VALUES(#{conversationId},#{senderId},#{content},#{clientMsgId},#{createdAt},#{type},#{attachmentId},#{payload})
+            """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insertMessage(MessageRow row);
     @Update("""

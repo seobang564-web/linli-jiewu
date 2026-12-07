@@ -108,8 +108,12 @@ CREATE TABLE messages (
     content         VARCHAR(1000) NOT NULL,
     client_msg_id   VARCHAR(64)   NOT NULL,
     created_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    type            VARCHAR(16)   NOT NULL DEFAULT 'TEXT' COMMENT 'TEXT / IMAGE / FILE / LOCATION',
+    attachment_id   VARCHAR(64)   NULL COMMENT 'IMAGE 为 images.image_id，FILE 为 chat_files.file_id',
+    payload         VARCHAR(1024) NULL COMMENT '附件 JSON：图片 url；文件名/大小/类型；位置经纬度与名称',
     UNIQUE KEY uk_msg_client (sender_id, client_msg_id),
     KEY idx_msg_conv (conversation_id, id),
+    KEY idx_msg_attachment (attachment_id),
     CONSTRAINT fk_msg_conv FOREIGN KEY (conversation_id) REFERENCES conversations (id),
     CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES users (id)
 ) ENGINE=InnoDB;
@@ -123,3 +127,17 @@ CREATE TABLE messages (
 --    AND pickup_lng BETWEEN #{lng} - #{dLng} AND #{lng} + #{dLng}
 --    AND (#{keyword} IS NULL OR title LIKE CONCAT('%', #{keyword}, '%') OR description LIKE CONCAT('%', #{keyword}, '%'))
 --    AND (#{category} IS NULL OR category = #{category});
+
+-- 聊天文件附件（v0.6）：只有上传者与引用它的会话双方可下载
+CREATE TABLE chat_files (
+    file_id        VARCHAR(64)  NOT NULL PRIMARY KEY,
+    owner_id       BIGINT       NOT NULL,
+    file_name      VARCHAR(100) NOT NULL,
+    original_name  VARCHAR(120) NOT NULL,
+    mime_type      VARCHAR(100) NOT NULL,
+    size_bytes     BIGINT       NOT NULL,
+    created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_chat_files_name (file_name),
+    KEY idx_chat_files_owner (owner_id),
+    CONSTRAINT fk_chat_files_owner FOREIGN KEY (owner_id) REFERENCES users (id)
+) ENGINE=InnoDB;
