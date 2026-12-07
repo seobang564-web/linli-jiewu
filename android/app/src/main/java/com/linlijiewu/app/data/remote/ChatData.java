@@ -12,6 +12,20 @@ public final class ChatData {
         public long id;
         public String title;
         public String coverUrl;
+        /** v0.5：物品当前状态（ItemStatus），旧服务端为 null。 */
+        public String status;
+    }
+
+    /** v0.5：会话对应的最近一笔订单，只含 id 与状态（BorrowStatus）。 */
+    public static final class BorrowRef {
+        public long id;
+        public String status;
+    }
+
+    /** WebSocket BORROW_UPDATED 推送：订单双方都会收到。 */
+    public static final class BorrowUpdate {
+        public long borrowId;
+        public String status;
     }
 
     /** 会话对方：物主看到借用者，借用者看到物主。 */
@@ -27,6 +41,8 @@ public final class ChatData {
         public String lastMessage;
         public String lastMessageAt;
         public int unread;
+        /** v0.5：无关联订单或旧服务端时为 null。 */
+        public BorrowRef latestBorrow;
     }
 
     public static final class Message {

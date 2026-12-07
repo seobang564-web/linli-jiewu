@@ -54,6 +54,8 @@ public interface LinliApi {
             @Query("beforeId") Long beforeId, @Query("afterId") Long afterId, @Query("limit") int limit);
     @POST("conversations/{id}/messages")
     Call<ApiResponse<ChatData.Message>> sendMessage(@Path("id") long conversationId, @Body ChatData.Send body);
+    @GET("conversations/unread")
+    Call<ApiResponse<ChatData.Unread>> unreadTotal();
     @POST("conversations/{id}/read")
     Call<ApiResponse<ChatData.Unread>> readConversation(@Path("id") long conversationId);
     @Multipart

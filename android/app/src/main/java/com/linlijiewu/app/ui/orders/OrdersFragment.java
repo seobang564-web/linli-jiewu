@@ -50,6 +50,8 @@ public class OrdersFragment extends Fragment {
         binding.tabIndicator.setX(target.getX() + (target.getWidth() - binding.tabIndicator.getWidth()) / 2f);
         load(true);
     }
+    /** 首页收到订单推送时调用：列表可见才刷新。 */
+    public void refreshFromPush() { if (binding != null && !isHidden() && isResumed()) { load(true); } }
     public void showRole(boolean owner) { ownerView = owner; if (binding != null) { setRole(owner); } }
     private void renderFilters() {
         binding.filterRow.removeAllViews();

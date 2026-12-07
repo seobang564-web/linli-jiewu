@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 聊天模块补全：连接状态、历史翻页、订单事件、快捷短语 -->
+    <string name="chat_connecting">连接中…</string>
+    <string name="chat_offline_polling">重连中，每 5 秒同步一次</string>
+    <string name="chat_load_older">查看更早的消息</string>
+    <string name="chat_loading_older">正在加载更早的消息…</string>
+    <string name="chat_no_older">没有更早的消息了</string>
+    <string name="chat_load_older_failed">%1$s，点击重试</string>
+    <string name="chat_view_item">查看物品</string>
+    <string name="chat_meta_order">订单 #%1$d · %2$s</string>
+    <string name="chat_meta_item_status">物品%1$s</string>
+    <string name="chat_borrow_event">订单 #%1$d 状态更新为「%2$s」，点击查看</string>
+    <string name="chat_menu_item">查看物品详情</string>
+    <string name="chat_menu_order">查看订单详情</string>
+    <string name="chat_menu_refresh">刷新消息</string>
+    <string name="chat_quick_title">快捷短语</string>
+    <string name="chat_quick_1">你好，这件物品现在还能借吗？</string>
+    <string name="chat_quick_2">什么时候方便交接？</string>
+    <string name="chat_quick_3">我已经到交接点了</string>
+    <string name="chat_quick_4">已经归还，麻烦确认一下</string>
+    <string name="chat_quick_5">好的，谢谢！</string>
+    <string name="messages_order_tag">%1$s · %2$s</string>
+</resources>

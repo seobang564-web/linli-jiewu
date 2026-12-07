@@ -28,6 +28,7 @@ import android.widget.EditText;
 import retrofit2.Call;
 import com.linlijiewu.app.databinding.ActivityOrderDetailBinding;
 import com.linlijiewu.app.ui.chat.ChatActivity;
+import com.linlijiewu.app.ui.chat.ChatPush;
 import com.linlijiewu.app.ui.common.Motion;
 import com.linlijiewu.app.ui.common.Ui;
 
@@ -47,6 +48,7 @@ public class OrderDetailActivity extends AppCompatActivity {
     private int sequence;
     private boolean changing;
     private BorrowData order;
+    private ChatPush push;
 
     public static Intent intent(Context context, long orderId) {
         return new Intent(context, OrderDetailActivity.class).putExtra(EXTRA_ID, orderId);
@@ -78,7 +80,18 @@ public class OrderDetailActivity extends AppCompatActivity {
         Motion.stagger(binding.content, 140);
     }
 
-    @Override protected void onResume() { super.onResume(); load(); }
+    @Override protected void onResume() { super.onResume(); load(); startPush(); }
+    @Override protected void onPause() { if (push != null) { push.stop(); push = null; } super.onPause(); }
+    /** 对方接受、交接、归还或系统超时取消时，订单页在前台即可实时刷新，不用手动返回再进。 */
+    private void startPush() {
+        if (push != null || !ChatPush.available(this)) { return; }
+        push = new ChatPush(this, -1, new ChatPush.Listener() {
+            @Override public void onBorrowUpdated(ChatData.BorrowUpdate update) {
+                if (update.borrowId == id && !changing && (order == null || !java.util.Objects.equals(update.status, order.status))) { load(); }
+            }
+        });
+        push.start();
+    }
     private void load() {
         if (changing) { return; }
         if (!Session.isLoggedIn(this)) { startActivity(new Intent(this, AuthActivity.class).putExtra("relogin", true)); finish(); return; }
@@ -148,7 +161,8 @@ public class OrderDetailActivity extends AppCompatActivity {
         if (order.conversationId != null) {
             binding.contactOwner.setVisibility(View.VISIBLE);
             binding.contactOwner.setOnClickListener(v -> startActivity(ChatActivity.intent(this,
-                    order.conversationId, peer == null ? null : peer.nickname, itemId, itemTitle, cover, order.id)));
+                    order.conversationId, peer == null ? null : peer.nickname, itemId, itemTitle, cover, order.id)
+                    .putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status)));
             return;
         }
         if (owner || itemId <= 0) {
@@ -163,7 +177,7 @@ public class OrderDetailActivity extends AppCompatActivity {
                 binding.contactOwner.setEnabled(true);
                 startActivity(ChatActivity.intent(this, value.id,
                         value.peer == null ? (peer == null ? null : peer.nickname) : value.peer.nickname,
-                        itemId, itemTitle, cover, order.id));
+                        itemId, itemTitle, cover, order.id).putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status));
             }, message -> {
                 binding.contactOwner.setEnabled(true);
                 Toast.makeText(this, getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show();

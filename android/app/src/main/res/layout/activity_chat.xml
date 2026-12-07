@@ -18,11 +18,11 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
                 <TextView android:id="@+id/peerName" style="@style/T.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="17sp" />
                 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center_vertical" android:orientation="horizontal">
-                    <View android:id="@+id/onlineDot" android:layout_width="6dp" android:layout_height="6dp" android:background="@drawable/bg_dot_online" />
-                    <TextView style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="@string/chat_online" android:textSize="11.5sp" />
+                    <View android:id="@+id/onlineDot" android:layout_width="6dp" android:layout_height="6dp" android:background="@drawable/bg_dot_gray" />
+                    <TextView android:id="@+id/onlineText" style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="@string/chat_connecting" android:textSize="11.5sp" />
                 </LinearLayout>
             </LinearLayout>
-            <ImageButton style="@style/CircleBtn.Ghost" android:contentDescription="@string/cd_more" android:src="@drawable/ic_more" />
+            <ImageButton android:id="@+id/menu" style="@style/CircleBtn.Ghost" android:contentDescription="@string/cd_more" android:src="@drawable/ic_more" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/itemCard" style="@style/Card" android:layout_marginBottom="0dp" android:gravity="center_vertical" android:orientation="horizontal" android:padding="12dp" android:stateListAnimator="@animator/press_sink">
@@ -31,7 +31,7 @@
                 <TextView android:id="@+id/itemTitle" style="@style/T.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" />
                 <TextView android:id="@+id/itemMeta" style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="12sp" />
             </LinearLayout>
-            <TextView style="@style/T" android:layout_width="wrap_content" android:layout_height="30dp" android:background="@drawable/bg_pill_ink" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/chat_view_order" android:textColor="@color/surface" android:textSize="12.5sp" />
+            <TextView android:id="@+id/viewTarget" style="@style/T" android:layout_width="wrap_content" android:layout_height="30dp" android:background="@drawable/bg_pill_ink" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/chat_view_order" android:textColor="@color/surface" android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -66,7 +66,7 @@
         android:paddingEnd="12dp"
         android:paddingBottom="10dp">
 
-        <ImageButton android:id="@+id/more" style="@style/CircleBtn.Field" android:contentDescription="@string/cd_add" android:src="@drawable/ic_plus" />
+        <ImageButton android:id="@+id/more" style="@style/CircleBtn.Field" android:contentDescription="@string/chat_quick_title" android:src="@drawable/ic_plus" />
         <EditText android:id="@+id/input" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:background="@drawable/bg_field" android:hint="@string/chat_input_hint" android:imeOptions="actionSend" android:importantForAutofill="no" android:inputType="text" android:maxLength="1000" android:paddingStart="16dp" android:paddingEnd="16dp" android:textSize="14.5sp" />
         <ImageButton android:id="@+id/send" style="@style/CircleBtn" android:background="@drawable/bg_circle_olive" android:contentDescription="@string/chat_send" android:padding="8dp" android:src="@drawable/ic_send_white" />
     </LinearLayout>

@@ -11,6 +11,8 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import com.linlijiewu.app.R;
 import com.linlijiewu.app.databinding.ActivityHomeBinding;
+import com.linlijiewu.app.data.remote.ChatData;
+import com.linlijiewu.app.ui.chat.ChatPush;
 import com.linlijiewu.app.ui.chat.MessagesFragment;
 import com.linlijiewu.app.ui.chat.UnreadCounter;
 import com.linlijiewu.app.ui.common.Motion;
@@ -35,6 +37,11 @@ public class HomeActivity extends AppCompatActivity {
     private ActivityHomeBinding binding;
     private String current;
     private final UnreadCounter unread = new UnreadCounter();
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** 推送常有连发（如对方连续几条），合并 600ms 内的刷新，避免重复请求。 */
+    private final Runnable pushRefresh = this::refreshFromPush;
+    private ChatPush push;
+    private boolean ordersChanged;
 
     public static Intent intent(Context context, String tab) {
         return new Intent(context, HomeActivity.class).putExtra(EXTRA_TAB, tab)
@@ -143,6 +150,63 @@ public class HomeActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         refreshUnreadBadge();
+        startPush();
+    }
+
+    @Override
+    protected void onPause() {
+        stopPush();
+        super.onPause();
+    }
+
+    /** 首页在前台时保持一条推送连接：新消息实时更新角标与会话列表，订单变化刷新订单列表。 */
+    private void startPush() {
+        if (push != null || !Session.isLoggedIn(this) || !ChatPush.available(this)) {
+            return;
+        }
+        push = new ChatPush(this, 0, new ChatPush.Listener() {
+            @Override public void onMessage(ChatData.Message message) {
+                schedulePushRefresh(false);
+            }
+
+            @Override public void onBorrowUpdated(ChatData.BorrowUpdate update) {
+                schedulePushRefresh(true);
+            }
+
+            @Override public void onConnected(String reason) {
+                refreshUnreadBadge();
+            }
+        });
+        push.start();
+    }
+
+    private void stopPush() {
+        handler.removeCallbacks(pushRefresh);
+        if (push != null) {
+            push.stop();
+            push = null;
+        }
+    }
+
+    private void schedulePushRefresh(boolean orders) {
+        ordersChanged |= orders;
+        handler.removeCallbacks(pushRefresh);
+        handler.postDelayed(pushRefresh, 600);
+    }
+
+    private void refreshFromPush() {
+        refreshUnreadBadge();
+        Fragment messages = getSupportFragmentManager().findFragmentByTag(TAB_MESSAGES);
+        if (messages instanceof MessagesFragment) {
+            ((MessagesFragment) messages).refreshFromPush();
+        }
+        if (ordersChanged) {
+            ordersChanged = false;
+            Fragment orders = getSupportFragmentManager().findFragmentByTag(TAB_ORDERS);
+            if (orders instanceof OrdersFragment) {
+                ((OrdersFragment) orders).refreshFromPush();
+            }
+        }
     }
 
     /**
@@ -171,6 +235,7 @@ public class HomeActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        stopPush();
         unread.cancel();
         super.onDestroy();
     }

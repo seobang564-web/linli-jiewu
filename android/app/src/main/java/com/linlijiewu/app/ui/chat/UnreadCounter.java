@@ -8,8 +8,8 @@ import com.linlijiewu.app.data.remote.ChatData;
 import retrofit2.Call;
 
 /**
- * 消息 Tab 的未读汇总：服务端会话列表只给单条会话的 unread，没有总数接口，
- * 因此按 50 条一页累加。会话数通常很少，最多翻 {@link #MAX_PAGES} 页即可覆盖，
+ * 消息 Tab 的未读汇总：优先调用 v0.5 的 GET /conversations/unread 一次取总数；
+ * 服务端未升级（404）或请求失败时，退回按会话列表 50 条一页累加，最多翻 {@link #MAX_PAGES} 页，
  * 翻不够时按已取到的数字显示，不为了一个角标把首页拖慢。
  */
 public final class UnreadCounter {
@@ -22,6 +22,7 @@ public final class UnreadCounter {
     }
 
     private Call<ApiResponse<ChatData.Page>> active;
+    private Call<ApiResponse<ChatData.Unread>> summary;
     private int sequence;
 
     /** 角标文案：0 不显示，超过 99 收敛为 99+。 */
@@ -35,6 +36,10 @@ public final class UnreadCounter {
     /** 取消进行中的请求；离开页面时调用，避免回调打到已销毁的 Activity。 */
     public void cancel() {
         sequence++;
+        if (summary != null) {
+            summary.cancel();
+            summary = null;
+        }
         if (active != null) {
             active.cancel();
             active = null;
@@ -44,7 +49,18 @@ public final class UnreadCounter {
     /** 重新统计。会先取消上一次统计，保证只有最新一轮结果会写角标。 */
     public void refresh(Activity activity, Listener listener) {
         cancel();
-        load(activity, 1, sequence, 0, listener);
+        int query = sequence;
+        var call = ApiClient.authenticated(activity).unreadTotal();
+        summary = call;
+        call.enqueue(new ApiCallback<ChatData.Unread>(activity, data -> {
+            if (query == sequence) {
+                listener.onUnread(Math.max(0, data.unread));
+            }
+        }, message -> {
+            if (query == sequence) {
+                load(activity, 1, query, 0, listener);
+            }
+        }, () -> { }));
     }
 
     private void load(Activity activity, int page, int query, int sum, Listener listener) {

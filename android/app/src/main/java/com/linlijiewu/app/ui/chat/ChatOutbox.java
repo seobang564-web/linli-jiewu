@@ -1,0 +1,70 @@
+package com.linlijiewu.app.ui.chat;
+
+import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 聊天页的发送队列：连续发送的消息按输入顺序逐条 POST，同一时刻只有一条在途，
+ * 保证服务端 id 顺序与屏幕顺序一致；失败的消息保留原文与 clientMsgId，重试时重新排队（服务端按 clientMsgId 幂等）。
+ * 纯 Java，不依赖 Android，便于单元测试。
+ */
+final class ChatOutbox {
+    private final Map<String, String> texts = new LinkedHashMap<>();
+    private final ArrayDeque<String> queue = new ArrayDeque<>();
+    private String inFlight;
+
+    /** 新消息入队，返回是否需要立即调用 {@link #next()} 发送。 */
+    boolean add(String clientMsgId, String text) {
+        texts.put(clientMsgId, text);
+        queue.addLast(clientMsgId);
+        return inFlight == null;
+    }
+
+    /** 失败消息重新排队；已在队列或在途中的忽略。 */
+    boolean retry(String clientMsgId) {
+        if (!texts.containsKey(clientMsgId) || clientMsgId.equals(inFlight) || queue.contains(clientMsgId)) {
+            return false;
+        }
+        queue.addLast(clientMsgId);
+        return inFlight == null;
+    }
+
+    /** 取下一条待发送的 clientMsgId；已有在途或队列为空时返回 null。 */
+    String next() {
+        if (inFlight != null || queue.isEmpty()) {
+            return null;
+        }
+        inFlight = queue.pollFirst();
+        return inFlight;
+    }
+
+    String text(String clientMsgId) {
+        return texts.get(clientMsgId);
+    }
+
+    /** 服务端确认：不再需要保留原文。 */
+    void sent(String clientMsgId) {
+        texts.remove(clientMsgId);
+        if (clientMsgId.equals(inFlight)) {
+            inFlight = null;
+        }
+    }
+
+    /** 发送失败：保留原文等待用户点击重试。 */
+    void failed(String clientMsgId) {
+        if (clientMsgId.equals(inFlight)) {
+            inFlight = null;
+        }
+    }
+
+    boolean isPending(String clientMsgId) {
+        return texts.containsKey(clientMsgId);
+    }
+
+    void clear() {
+        texts.clear();
+        queue.clear();
+        inFlight = null;
+    }
+}
