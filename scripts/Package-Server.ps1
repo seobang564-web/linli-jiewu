@@ -13,8 +13,10 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'server/src/main/resources/applic
 foreach ($name in @('deploy.sh', 'linli.service')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot "server/deploy/$name") -Destination (Join-Path $stagePath $name) -Force
 }
-Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/migrations/002_images.sql') -Destination (Join-Path $stagePath '002_images.sql') -Force
-$names = @('app.jar', 'application-prod.yml', 'deploy.sh', 'linli.service', '002_images.sql')
+foreach ($migration in @('002_images.sql', '003_chat_attachments.sql')) {
+    Copy-Item -LiteralPath (Join-Path $projectRoot "docs/migrations/$migration") -Destination (Join-Path $stagePath $migration) -Force
+}
+$names = @('app.jar', 'application-prod.yml', 'deploy.sh', 'linli.service', '002_images.sql', '003_chat_attachments.sql')
 $manifest = foreach ($name in $names) {
     $hash = (Get-FileHash -LiteralPath (Join-Path $stagePath $name) -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $name"
@@ -24,4 +26,4 @@ $archivePath = Join-Path $projectRoot ".artifacts/linli-week$Week-deploy.zip"
 $files = @($names + 'SHA256SUMS') | ForEach-Object { Join-Path $stagePath $_ }
 Compress-Archive -LiteralPath $files -DestinationPath $archivePath -Force
 Write-Host "部署包已生成：$archivePath"
-Write-Host '包内不含数据库密码或 JWT 密钥。尚未增加 images 表时先执行 002_images.sql；已完成第二周升级的环境沿用原表。'
+Write-Host '包内不含数据库密码或 JWT 密钥。部署前依次执行 002_images.sql 与 003_chat_attachments.sql（均可重复执行，不清空数据）。'

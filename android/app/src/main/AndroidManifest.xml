@@ -54,6 +54,15 @@
             android:exported="false"
             android:windowSoftInputMode="adjustPan" />
         <activity android:name=".ui.orders.OrderDetailActivity" android:exported="false" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.chatfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/chat_file_paths" />
+        </provider>
         <activity
             android:name=".ui.chat.ChatActivity"
             android:exported="false"

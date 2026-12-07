@@ -50,6 +50,8 @@ public class PickupActivity extends AppCompatActivity {
     public static final String EXTRA_LNG = "pickup_lng";
     public static final String EXTRA_MODE = "mode";
     public static final String MODE_SEARCH_CENTER = "search_center";
+    /** 聊天“发送位置”：可选填名称，不填时用地址或“我的位置”。 */
+    public static final String MODE_SHARE = "share";
 
     private static final int NEARBY_RADIUS_M = 300;
     private static final long REGEO_DELAY_MS = 350;
@@ -74,6 +76,7 @@ public class PickupActivity extends AppCompatActivity {
     @Nullable private String city;
     @Nullable private String address;
     private boolean searchCenterMode;
+    private boolean shareMode;
 
     private final Runnable regeo = this::loadNearby;
     private final Runnable search = this::runSearch;
@@ -88,6 +91,10 @@ public class PickupActivity extends AppCompatActivity {
     }
 
     /** 发现页：选择检索中心。 */
+    public static Intent share(Context c) {
+        return new Intent(c, PickupActivity.class).putExtra(EXTRA_MODE, MODE_SHARE);
+    }
+
     public static Intent searchCenter(Context c, @Nullable LatLng current) {
         Intent i = new Intent(c, PickupActivity.class).putExtra(EXTRA_MODE, MODE_SEARCH_CENTER);
         if (current != null) {
@@ -109,11 +116,17 @@ public class PickupActivity extends AppCompatActivity {
 
         Intent in = getIntent();
         searchCenterMode = MODE_SEARCH_CENTER.equals(in.getStringExtra(EXTRA_MODE));
-        binding.top.title.setText(searchCenterMode ? R.string.pickup_title_center : R.string.pickup_title);
-        binding.confirm.setText(searchCenterMode ? R.string.pickup_confirm_center : R.string.pickup_confirm);
+        shareMode = MODE_SHARE.equals(in.getStringExtra(EXTRA_MODE));
+        binding.top.title.setText(searchCenterMode ? R.string.pickup_title_center
+                : shareMode ? R.string.pickup_title_share : R.string.pickup_title);
+        binding.confirm.setText(searchCenterMode ? R.string.pickup_confirm_center
+                : shareMode ? R.string.pickup_confirm_share : R.string.pickup_confirm);
         binding.labelCard.setVisibility(searchCenterMode ? View.GONE : View.VISIBLE);
         if (searchCenterMode) {
             binding.dragHint.setText(R.string.pickup_drag_hint_center);
+        } else if (shareMode) {
+            binding.dragHint.setText(R.string.pickup_drag_hint_share);
+            binding.labelTitle.setText(R.string.pickup_label_share);
         }
         binding.city.setText(R.string.pickup_city_locating);
 
@@ -174,7 +187,7 @@ public class PickupActivity extends AppCompatActivity {
             initMap(savedInstanceState);
             loadNearby();
         } else {
-            showMessage(getString(R.string.pickup_privacy_needed));
+            showMessage(getString(shareMode ? R.string.pickup_privacy_needed_share : R.string.pickup_privacy_needed));
         }
     }
 
@@ -183,9 +196,13 @@ public class PickupActivity extends AppCompatActivity {
         if (label.isEmpty() && selected >= 0 && selected < shown.size()) {
             label = shown.get(selected).name;
         }
-        if (searchCenterMode) {
+        if (searchCenterMode || shareMode) {
             if (label.isEmpty()) {
-                label = address != null && !address.isEmpty() ? address : getString(R.string.pickup_center_default);
+                label = address != null && !address.isEmpty() ? address
+                        : getString(shareMode ? R.string.pickup_share_default : R.string.pickup_center_default);
+            }
+            if (label.length() > 100) {
+                label = label.substring(0, 100);
             }
         } else if (label.isEmpty()) {
             binding.labelInput.setError(getString(R.string.pickup_label_needed));

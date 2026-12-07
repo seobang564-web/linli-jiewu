@@ -7,9 +7,12 @@ import org.apache.ibatis.annotations.*;
 @Mapper
 public interface ChatMapper {
     String DETAIL = """
-            SELECT c.*, i.title AS item_title, i.image_url, o.nickname AS owner_nickname, b.nickname AS borrower_nickname
+            SELECT c.*, i.title AS item_title, i.image_url, i.status AS item_status,
+              o.nickname AS owner_nickname, b.nickname AS borrower_nickname,
+              lb.id AS latest_borrow_id, lb.status AS latest_borrow_status
             FROM conversations c JOIN items i ON i.id=c.item_id
             JOIN users o ON o.id=c.owner_id JOIN users b ON b.id=c.borrower_id
+            LEFT JOIN borrows lb ON lb.id=(SELECT MAX(x.id) FROM borrows x WHERE x.item_id=c.item_id AND x.borrower_id=c.borrower_id)
             """;
     @Select(DETAIL + " WHERE c.id=#{id}")
     ConversationRow find(long id);
@@ -26,9 +29,17 @@ public interface ChatMapper {
     List<ConversationRow> list(@Param("userId") long userId, @Param("size") int size, @Param("offset") long offset);
     @Select("SELECT COUNT(*) FROM conversations WHERE owner_id=#{userId} OR borrower_id=#{userId}")
     long count(long userId);
+    @Select("""
+            SELECT COALESCE(SUM(CASE WHEN owner_id=#{userId} THEN owner_unread ELSE borrower_unread END),0)
+            FROM conversations WHERE owner_id=#{userId} OR borrower_id=#{userId}
+            """)
+    long unreadTotal(long userId);
     @Select("SELECT * FROM messages WHERE sender_id=#{senderId} AND client_msg_id=#{key}")
     MessageRow messageByKey(@Param("senderId") long senderId, @Param("key") String key);
-    @Insert("INSERT INTO messages(conversation_id,sender_id,content,client_msg_id,created_at) VALUES(#{conversationId},#{senderId},#{content},#{clientMsgId},#{createdAt})")
+    @Insert("""
+            INSERT INTO messages(conversation_id,sender_id,content,client_msg_id,created_at,type,attachment_id,payload)
+            VALUES(#{conversationId},#{senderId},#{content},#{clientMsgId},#{createdAt},#{type},#{attachmentId},#{payload})
+            """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insertMessage(MessageRow row);
     @Update("""

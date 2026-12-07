@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 聊天“拍摄”写入的临时照片（cache/chat-camera），以及 Android 9 及以下下载的聊天文件（应用专属 Download 目录） -->
+<paths>
+    <cache-path name="chat_camera" path="chat-camera/" />
+    <external-files-path name="chat_downloads" path="Download/" />
+</paths>

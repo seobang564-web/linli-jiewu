@@ -47,6 +47,13 @@ if ! mysql --batch --skip-column-names -e \
     echo '借还或聊天表字段未就绪。请按 docs/数据库设计.sql 核对已有表；不要清库或重复执行整份建表脚本。现有 JAR 未替换。' >&2
     exit 1
 fi
+# v0.6 chat attachments: new message columns and chat_files table (docs/migrations/003_chat_attachments.sql).
+if ! mysql --batch --skip-column-names -e \
+    'SELECT type, attachment_id, payload FROM linli_jiewu.messages LIMIT 0;
+     SELECT file_id, owner_id, file_name, original_name, mime_type, size_bytes, created_at FROM linli_jiewu.chat_files LIMIT 0' >/dev/null; then
+    echo '聊天附件字段未就绪。请先执行 sudo mysql < 003_chat_attachments.sql（可重复执行，不清空数据）。现有 JAR 未替换。' >&2
+    exit 1
+fi
 borrow_key=$(mysql --batch --skip-column-names -e \
     "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS
      WHERE TABLE_SCHEMA = 'linli_jiewu' AND TABLE_NAME = 'borrows' AND INDEX_NAME = 'uk_borrows_request' AND NON_UNIQUE = 0")

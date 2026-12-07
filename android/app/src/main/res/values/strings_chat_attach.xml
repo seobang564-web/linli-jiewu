@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 聊天附件：相册、拍摄、位置、文件 -->
+    <string name="chat_attach_title">发送</string>
+    <string name="chat_attach_album">相册</string>
+    <string name="chat_attach_camera">拍摄</string>
+    <string name="chat_attach_location">发送位置</string>
+    <string name="chat_attach_file">发送文件</string>
+    <string name="chat_attach_more">更多：相册、拍摄、位置、文件</string>
+    <string name="chat_menu_quick">快捷短语</string>
+    <string name="chat_uploading">上传中</string>
+    <string name="chat_camera_unavailable">没有可用的相机应用</string>
+    <string name="chat_image_failed">图片处理失败，请换一张</string>
+    <string name="chat_file_too_large">文件不能超过 10 MB</string>
+    <string name="chat_file_unreadable">无法读取这个文件</string>
+    <string name="chat_file_meta">%1$s · 点击下载</string>
+    <string name="chat_file_meta_mine">%1$s</string>
+    <string name="chat_file_download_started">正在下载「%1$s」…</string>
+    <string name="chat_file_saved">已保存到“下载”：%1$s</string>
+    <string name="chat_file_saved_app">已保存到本应用的下载目录：%1$s</string>
+    <string name="chat_file_open">打开</string>
+    <string name="chat_file_no_app">没有可以打开这个文件的应用</string>
+    <string name="chat_file_gone">文件不存在或无权下载</string>
+    <string name="chat_file_save_failed">无法在本机保存文件</string>
+    <string name="chat_file_download_failed">无法下载：%1$s</string>
+    <string name="chat_location_hint">点击查看步行路线</string>
+    <string name="chat_image_cd">聊天图片，点击查看大图</string>
+    <string name="chat_image_viewer_close">点击任意处关闭</string>
+    <string name="pickup_title_share">发送位置</string>
+    <string name="pickup_confirm_share">发送这个位置</string>
+    <string name="pickup_share_default">我的位置</string>
+    <string name="pickup_label_share">位置名称（对方会看到）</string>
+    <string name="pickup_drag_hint_share">拖动地图选择要发送的位置</string>
+    <string name="pickup_privacy_needed_share">同意高德地图隐私政策后才能定位和搜索附近地点，可先在发现页同意；也可以直接填写位置名称发送</string>
+</resources>

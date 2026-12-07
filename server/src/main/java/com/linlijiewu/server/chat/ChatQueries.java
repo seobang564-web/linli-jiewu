@@ -6,12 +6,15 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.linlijiewu.server.common.BusinessException;
 
 @Service
 public class ChatQueries {
+    private static final ObjectMapper JSON = new ObjectMapper();
     private final ChatMapper chat;
     public ChatQueries(ChatMapper chat) { this.chat = chat; }
 
@@ -21,6 +24,9 @@ public class ChatQueries {
         return new ChatModels.Page<>(chat.count(actor), page, size,
                 chat.list(actor, size, (long) (page - 1) * size).stream().map(row -> view(row, actor)).toList());
     }
+
+    @Transactional(readOnly = true)
+    public long unreadTotal(long actor) { return chat.unreadTotal(actor); }
 
     @Transactional(readOnly = true)
     public List<ChatModels.Message> messages(long id, long actor, Long beforeId, Long afterId, int limit) {
@@ -51,12 +57,24 @@ public class ChatQueries {
 
     static ChatModels.Conversation view(ConversationRow row, long actor) {
         boolean owner = row.ownerId == actor;
-        return new ChatModels.Conversation(row.id, new ChatModels.Item(row.itemId, row.itemTitle, row.imageUrl),
+        return new ChatModels.Conversation(row.id, new ChatModels.Item(row.itemId, row.itemTitle, row.imageUrl, row.itemStatus),
                 new ChatModels.Peer(owner ? row.borrowerId : row.ownerId, owner ? row.borrowerNickname : row.ownerNickname),
-                row.lastMessage, offset(row.lastMessageAt), owner ? row.ownerUnread : row.borrowerUnread);
+                row.lastMessage, offset(row.lastMessageAt), owner ? row.ownerUnread : row.borrowerUnread,
+                row.latestBorrowId == null ? null : new ChatModels.BorrowRef(row.latestBorrowId, row.latestBorrowStatus));
     }
     static ChatModels.Message message(MessageRow row) {
-        return new ChatModels.Message(row.id, row.conversationId, row.senderId, row.content, row.clientMsgId, offset(row.createdAt));
+        return new ChatModels.Message(row.id, row.conversationId, row.senderId, row.content, row.clientMsgId,
+                offset(row.createdAt), row.type == null ? "TEXT" : row.type, attachment(row.payload));
+    }
+    static ChatModels.Attachment attachment(String payload) {
+        if (payload == null || payload.isEmpty()) { return null; }
+        try { return JSON.readValue(payload, ChatModels.Attachment.class); }
+        catch (JsonProcessingException exception) { return null; }
+    }
+    static String payload(ChatModels.Attachment attachment) {
+        if (attachment == null) { return null; }
+        try { return JSON.writeValueAsString(attachment); }
+        catch (JsonProcessingException exception) { throw new IllegalStateException("附件序列化失败", exception); }
     }
     static OffsetDateTime offset(LocalDateTime value) { return value == null ? null : value.atZone(ZoneId.of("Asia/Shanghai")).toOffsetDateTime(); }
 }

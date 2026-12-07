@@ -71,4 +71,4 @@ WebSocket 地址为 `/ws?token=...`，也可单独使用 Bearer 头。仅接受�
 
 第 4 周最终 Maven verify 共 60 项通过（含 9 项真实 WebSocket 测试），数据库测试使用 H2；本周新版云端部署、公网借还回归 36 项、HTTP/WebSocket 13 类及 MySQL 隔离库 17 项验收已于 2026-11-30 全部通过，包含实际定时扫描、故障回滚与推送隔离，临时资源已清理。运行 `.\scripts\Package-Server.ps1`（仓库根目录）生成 `.artifacts/linli-week4-deploy.zip`。
 
-超时任务默认每分钟，每批 100 笔；环境变量 BORROW_EXPIRY_CRON/BORROW_EXPIRY_BATCH_SIZE 可覆盖，cron 设为 `-` 禁用。部署后首轮扫描会处理已有的到期 PENDING，其他状态及仅 dueAt 逾期的订单保持原有规则。第 4 周沿用原有七张表，部署脚本会额外核验聊天字段、唯一键与引擎。
+超时任务默认每分钟，每批 100 笔；环境变量 BORROW_EXPIRY_CRON/BORROW_EXPIRY_BATCH_SIZE 可覆盖，cron 设为 `-` 禁用。部署后首轮扫描会处理已有的到期 PENDING，其他状态及仅 dueAt 逾期的订单保持原有规则。第 4 周沿用原有七张表，部署脚本会额外核验聊天字段、唯一键与引擎。第 5 周聊天补全（接口 v0.6）需先执行 `docs/migrations/003_chat_attachments.sql`，健康检查与部署脚本同时核验 `chat_files` 表和消息附件列。

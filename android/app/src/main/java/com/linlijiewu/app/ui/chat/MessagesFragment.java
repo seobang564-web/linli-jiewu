@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
 import com.linlijiewu.app.BuildConfig;
 import com.linlijiewu.app.R;
+import com.linlijiewu.app.data.model.BorrowStatus;
 import com.linlijiewu.app.data.remote.ApiCallback;
 import com.linlijiewu.app.data.remote.ApiClient;
 import com.linlijiewu.app.data.remote.ChatData;
@@ -122,7 +123,7 @@ public class MessagesFragment extends Fragment {
             String itemTitle = conversation.item == null || conversation.item.title == null
                     ? "" : conversation.item.title;
             long peerId = conversation.peer == null ? 0 : conversation.peer.id;
-            row.avatar.setText(peerName.isEmpty() ? "" : peerName.substring(0, 1));
+            row.avatar.setText(Initials.of(peerName));
             row.avatar.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(
                     requireContext(), AVATAR_COLORS[(int) Math.abs(peerId % AVATAR_COLORS.length)])));
             row.itemThumb.setForeground(ContextCompat.getDrawable(requireContext(), R.drawable.bg_thumb_ring));
@@ -134,7 +135,7 @@ public class MessagesFragment extends Fragment {
                         .into(row.itemThumb);
             }
             row.name.setText(peerName);
-            row.itemTag.setText(itemTitle);
+            row.itemTag.setText(tag(conversation, itemTitle));
             row.time.setText(TimeText.list(requireContext(), conversation.lastMessageAt));
             row.last.setText(conversation.lastMessage == null || conversation.lastMessage.isEmpty()
                     ? getString(R.string.messages_last_empty) : conversation.lastMessage);
@@ -150,14 +151,32 @@ public class MessagesFragment extends Fragment {
             }
             row.getRoot().setOnClickListener(v -> {
                 row.unread.setVisibility(View.GONE);
-                startActivity(ChatActivity.intent(requireContext(), conversation.id, peerName,
-                        conversation.item == null ? 0 : conversation.item.id, itemTitle,
-                        conversation.item == null ? null : conversation.item.coverUrl, 0));
+                startActivity(ChatActivity.open(requireContext(), conversation, peerName));
             });
             binding.list.addView(row.getRoot());
         }
         if (conversations.size() < total) {
             binding.list.addView(Ui.message(requireContext(), getString(R.string.load_more), () -> load(false)));
+        }
+    }
+
+    /** 物品标题后附进行中订单的状态（如“双人帐篷 · 待交接”），已结束或无订单只显示标题。 */
+    private String tag(ChatData.Conversation conversation, String itemTitle) {
+        if (conversation.latestBorrow == null || conversation.latestBorrow.status == null) {
+            return itemTitle;
+        }
+        try {
+            BorrowStatus status = BorrowStatus.valueOf(conversation.latestBorrow.status);
+            return status.isActive() ? getString(R.string.messages_order_tag, itemTitle, getString(status.label)) : itemTitle;
+        } catch (IllegalArgumentException exception) {
+            return itemTitle;
+        }
+    }
+
+    /** 首页收到推送（新消息或订单变化）时调用：列表可见才刷新，隐藏时等切回 Tab 再拉。 */
+    public void refreshFromPush() {
+        if (binding != null && !isHidden() && isResumed()) {
+            load(true);
         }
     }
 

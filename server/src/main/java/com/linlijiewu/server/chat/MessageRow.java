@@ -9,4 +9,7 @@ public class MessageRow {
     public String content;
     public String clientMsgId;
     public LocalDateTime createdAt;
+    public String type;
+    public String attachmentId;
+    public String payload;
 }
