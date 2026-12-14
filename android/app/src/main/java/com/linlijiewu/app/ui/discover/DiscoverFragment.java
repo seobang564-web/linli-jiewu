@@ -4,9 +4,12 @@ import android.Manifest;
 import android.app.Activity;
 import android.graphics.Point;
 import android.animation.ValueAnimator;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -19,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.location.LocationManagerCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -56,6 +60,7 @@ import com.linlijiewu.app.ui.item.ItemDetailActivity;
 import com.linlijiewu.app.ui.publish.PickupActivity;
 import com.linlijiewu.app.ui.publish.PublishActivity;
 import com.linlijiewu.app.util.AmapPrivacy;
+import com.linlijiewu.app.util.LocationErrors;
 import com.linlijiewu.app.util.PlaceSearch;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,7 +84,7 @@ public class DiscoverFragment extends Fragment {
     };
     private static final int[] RADII = {500, 1000, 3000, 5000};
 
-    private enum State { PRIVACY_REQUIRED, PERMISSION_DENIED, LOCATING, LOCATED, FAILED }
+    private enum State { PRIVACY_REQUIRED, PERMISSION_DENIED, SERVICE_OFF, LOCATING, LOCATED, FAILED }
 
     private FragmentDiscoverBinding binding;
     private MapView mapView;
@@ -381,6 +386,11 @@ public class DiscoverFragment extends Fragment {
             useMockLocation(mock);
             return;
         }
+        if (!locationServiceEnabled()) {
+            // 系统定位开关关闭时高德只会反复回调错误码 12，直接引导用户去打开
+            showState(State.SERVICE_OFF, null);
+            return;
+        }
         showState(State.LOCATING, null);
         hasCentered = false;
         MyLocationStyle style = new MyLocationStyle()
@@ -451,9 +461,13 @@ public class DiscoverFragment extends Fragment {
             }
         } else if (!hasCentered) {
             // 已经定位成功过的话，偶发失败不打扰用户，保留上次位置
-            String info = extras == null ? null : extras.getString("errorInfo");
-            showState(State.FAILED, getString(R.string.location_failed_detail, errorCode,
-                    info == null ? getString(R.string.location_failed_unknown) : info));
+            LocationErrors.Kind kind = LocationErrors.classify(errorCode);
+            if (kind == LocationErrors.Kind.SERVICE_OFF) {
+                showState(State.SERVICE_OFF, null);
+            } else {
+                showState(State.FAILED, getString(R.string.location_failed_detail,
+                        getString(LocationErrors.message(kind)), errorCode));
+            }
         }
     }
 
@@ -682,12 +696,25 @@ public class DiscoverFragment extends Fragment {
                     permissionLauncher.launch(LOCATION_PERMISSIONS);
                 }
                 break;
+            case SERVICE_OFF:
+                try {
+                    startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                } catch (ActivityNotFoundException exception) {
+                    requestLocation();
+                }
+                break;
             case FAILED:
                 requestLocation();
                 break;
             default:
                 break;
         }
+    }
+
+    private boolean locationServiceEnabled() {
+        LocationManager manager = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
+        // 拿不到系统服务时按“已开启”处理，交给高德的错误码兜底
+        return manager == null || LocationManagerCompat.isLocationEnabled(manager);
     }
 
     private void showState(State newState, @Nullable String detail) {
@@ -707,6 +734,10 @@ public class DiscoverFragment extends Fragment {
                 binding.statusText.setText(R.string.location_permission_denied);
                 binding.statusAction.setText(permissionPermanentlyDenied
                         ? R.string.location_open_settings : R.string.location_grant);
+                break;
+            case SERVICE_OFF:
+                binding.statusText.setText(R.string.location_service_off);
+                binding.statusAction.setText(R.string.location_open_service);
                 break;
             case LOCATING:
                 binding.statusText.setText(R.string.location_loading);
@@ -738,6 +769,10 @@ public class DiscoverFragment extends Fragment {
         }
         // 从系统设置授权回来后自动重新定位
         if (state == State.PERMISSION_DENIED && hasLocationPermission()) {
+            startLocating();
+        }
+        // 从系统设置打开定位开关回来后自动重新定位
+        if (state == State.SERVICE_OFF && locationServiceEnabled()) {
             startLocating();
         }
         if (center != null && !isHidden()) { reloadItems(); }
