@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """附近检索 HTTP 端到端性能测试（第 5 周，1000 条数据）。
 
-只用标准库。默认只读：对已有数据测 GET /api/items 的耗时。
-加 --seed N 时先注册一个测试账户，经 POST /api/items 在中心点 6 km 内发布 N 件“【测试】”物品，
-测完用 --cleanup 把这些物品下架。**不要对正式云服务器使用 --seed**，只用于本机 H2 或临时库。
+只用标准库。默认只读：对已有数据测 GET /api/items 的耗时，可指向任意服务。
+加 --seed N 时先注册一个测试账户，经 POST /api/items 在中心点 6 km 内发布 N 件“【测试】”物品。
+**写入只允许本机回环地址**（localhost、127.0.0.0/8、::1），在发出第一个写请求前检查，
+因此不会误向云服务器写测试数据。加 --cleanup 时，无论发布或测量中途是否失败（含超时、Ctrl+C），
+都会逐件下架本次已创建的物品，单件失败不影响其余，最后汇总失败项并以非 0 退出。
 
     python3 scripts/perf_item_search.py --base http://127.0.0.1:18081/api --seed 1000 --cleanup
 """
 import argparse
+import ipaddress
 import json
 import math
 import random
 import statistics
+import sys
 import time
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -31,22 +36,38 @@ SCENARIOS = [
 ]
 
 
-def call(method, url, body=None, token=None):
+def call(method, url, body=None, token=None, timeout=10):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(url, data=data, method=method)
     request.add_header("Content-Type", "application/json")
     if token:
         request.add_header("Authorization", "Bearer " + token)
-    with urllib.request.urlopen(request, timeout=10) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read() or b"{}")
 
 
-def seed(base, count):
+def is_loopback(base):
+    """只认 URL 里真正的主机名：localhost、127.0.0.0/8、::1；“localhost.example.com”等不算。"""
+    host = urllib.parse.urlsplit(base).hostname
+    if host is None:
+        return False
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def register(base):
     name = "perf" + uuid.uuid4().hex[:10]
-    token = call("POST", base + "/auth/register", {"username": name, "password": "perf-pass-123",
-                                                   "nickname": "【测试】性能", "contact": "无"})["data"]["token"]
+    body = {"username": name, "password": "perf-pass-123", "nickname": "【测试】性能", "contact": "无"}
+    return call("POST", base + "/auth/register", body)["data"]["token"]
+
+
+def seed(base, token, count, created, out=print):
+    """逐件发布，每成功一件立即记进 created，中途抛错时调用方仍能拿到已创建的 id 去清理。"""
     rng = random.Random(20261214)
-    ids = []
     started = time.perf_counter()
     for i in range(count):
         r = 6000 * math.sqrt(rng.random())
@@ -56,10 +77,9 @@ def seed(base, count):
         body = {"title": ("【测试】帐篷 " if i % 5 == 0 else "【测试】物品 ") + str(i),
                 "category": CATEGORIES[i % len(CATEGORIES)], "description": "性能测试数据",
                 "pickupLat": round(lat, 7), "pickupLng": round(lng, 7), "pickupLabel": "【测试】交接点 %d" % i}
-        ids.append(call("POST", base + "/items", body, token)["data"]["id"])
-    print("已发布 %d 件，用时 %.1f s（平均 %.1f ms/件）" % (count, time.perf_counter() - started,
-                                                 (time.perf_counter() - started) * 1000 / count))
-    return token, ids
+        created.append(call("POST", base + "/items", body, token)["data"]["id"])
+    elapsed = time.perf_counter() - started
+    out("已发布 %d 件，用时 %.1f s（平均 %.1f ms/件）" % (count, elapsed, elapsed * 1000 / max(count, 1)))
 
 
 def measure(base, query, runs, warmup):
@@ -75,25 +95,52 @@ def measure(base, query, runs, warmup):
     return total, statistics.median(samples), samples[math.ceil(len(samples) * 0.95) - 1], samples[-1]
 
 
-def main():
+def cleanup(base, token, ids):
+    """逐件下架，单件失败只记录不中断；返回 [(id, 错误描述)]。"""
+    failures = []
+    for item_id in ids:
+        try:
+            call("POST", "%s/items/%d/offline" % (base, item_id), {}, token)
+        except Exception as error:  # noqa: BLE001 —— 任何失败都要记下并继续清理后面的
+            failures.append((item_id, "%s: %s" % (type(error).__name__, error)))
+    return failures
+
+
+def run(argv=None, out=print):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", required=True, help="接口根地址，如 http://127.0.0.1:18081/api")
-    parser.add_argument("--seed", type=int, default=0, help="先发布多少件测试物品（只用于本机/临时库）")
-    parser.add_argument("--cleanup", action="store_true", help="测完下架本次发布的物品")
+    parser.add_argument("--seed", type=int, default=0, help="先发布多少件测试物品（只允许本机回环地址）")
+    parser.add_argument("--cleanup", action="store_true", help="结束时（含中途失败）下架本次发布的物品")
     parser.add_argument("--runs", type=int, default=50)
     parser.add_argument("--warmup", type=int, default=10)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     base = args.base.rstrip("/")
-    token, ids = seed(base, args.seed) if args.seed else (None, [])
-    print("| 场景 | 命中总数 | p50 (ms) | p95 (ms) | 最大 (ms) |\n| --- | --- | --- | --- | --- |")
-    for name, query in SCENARIOS:
-        total, p50, p95, worst = measure(base, query, args.runs, args.warmup)
-        print("| %s | %d | %.2f | %.2f | %.2f |" % (name, total, p50, p95, worst))
-    if args.cleanup and ids:
-        for item_id in ids:
-            call("POST", "%s/items/%d/offline" % (base, item_id), {}, token)
-        print("已下架本次发布的 %d 件测试物品" % len(ids))
+    if args.seed and not is_loopback(base):
+        # 在任何请求之前拒绝，避免向云服务器注册账户或发布测试数据
+        raise SystemExit("拒绝写入：--seed 只允许本机回环地址（localhost / 127.0.0.0/8 / ::1），当前为 %s" % base)
+
+    token, created, exit_code = None, [], 0
+    try:
+        if args.seed:
+            token = register(base)
+            seed(base, token, args.seed, created, out)
+        out("| 场景 | 命中总数 | p50 (ms) | p95 (ms) | 最大 (ms) |\n| --- | --- | --- | --- | --- |")
+        for name, query in SCENARIOS:
+            total, p50, p95, worst = measure(base, query, args.runs, args.warmup)
+            out("| %s | %d | %.2f | %.2f | %.2f |" % (name, total, p50, p95, worst))
+    finally:
+        if created and args.cleanup:
+            failures = cleanup(base, token, created)
+            out("已下架本次发布的 %d / %d 件测试物品" % (len(created) - len(failures), len(created)))
+            if failures:
+                exit_code = 1
+                out("以下 %d 件下架失败，请手动处理：" % len(failures))
+                for item_id, reason in failures:
+                    out("  id=%d %s" % (item_id, reason))
+        elif created:
+            out("本次发布的 %d 件测试物品未下架（未加 --cleanup），id 范围 %d～%d" % (len(created), min(created), max(created)))
+    return exit_code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(run())
