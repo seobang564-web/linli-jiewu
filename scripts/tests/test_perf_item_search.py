@@ -15,15 +15,20 @@ LOCAL = "http://127.0.0.1:18081/api"
 
 
 class FakeServer:
-    """记录每个请求；可指定第几次发布超时、哪些 id 下架失败、测量时超时。"""
+    """记录每个请求，并模拟服务端物品状态；可指定第几次发布超时（及超时前是否已创建）、
+    哪些 id 下架失败、测量时超时、补查“我的发布”失败。"""
 
-    def __init__(self, fail_publish_at=None, fail_offline=(), fail_measure=False):
+    def __init__(self, fail_publish_at=None, created_before_timeout=False, fail_offline=(),
+                 fail_measure=False, fail_mine=False):
         self.requests = []
         self.next_id = 100
         self.publishes = 0
+        self.status = {}
         self.fail_publish_at = fail_publish_at
+        self.created_before_timeout = created_before_timeout
         self.fail_offline = set(fail_offline)
         self.fail_measure = fail_measure
+        self.fail_mine = fail_mine
 
     def __call__(self, method, url, body=None, token=None, timeout=10):
         self.requests.append((method, url))
@@ -31,15 +36,27 @@ class FakeServer:
             return {"data": {"token": "t"}}
         if method == "POST" and url.endswith("/items"):
             self.publishes += 1
-            if self.publishes == self.fail_publish_at:
+            timeout = self.publishes == self.fail_publish_at
+            if timeout and not self.created_before_timeout:
                 raise socket.timeout("timed out")
             self.next_id += 1
+            self.status[self.next_id] = "AVAILABLE"
+            if timeout:  # 服务端已写入，客户端读响应超时
+                raise socket.timeout("timed out")
             return {"data": {"id": self.next_id}}
         if url.endswith("/offline"):
             item_id = int(url.rsplit("/", 2)[-2])
             if item_id in self.fail_offline:
                 raise OSError("connection reset")
+            self.status[item_id] = "OFFLINE"
             return {"data": {}}
+        if "/users/me/items" in url:
+            if self.fail_mine:
+                raise OSError("connection reset")
+            query = dict(part.split("=") for part in url.split("?", 1)[1].split("&"))
+            page, size = int(query["page"]), int(query["size"])
+            ids = sorted((i for i, s in self.status.items() if s == query["status"]), reverse=True)
+            return {"data": {"total": len(ids), "list": [{"id": i} for i in ids[(page - 1) * size:page * size]]}}
         if method == "GET":
             if self.fail_measure:
                 raise socket.timeout("timed out")
@@ -85,6 +102,34 @@ class PerfScriptTest(unittest.TestCase):
         with self.assertRaises(socket.timeout):
             self.run_script(server, "--seed", "5", "--cleanup")
         self.assertEqual([101, 102], server.offlined())
+
+    def test_item_created_on_server_but_response_timed_out_is_found_and_cleaned(self):
+        server = FakeServer(fail_publish_at=3, created_before_timeout=True)
+        lines = []
+        with mock.patch.object(perf, "call", server):
+            with self.assertRaises(socket.timeout):
+                perf.run(["--base", LOCAL, "--seed", "5", "--cleanup"], out=lines.append)
+        # 103 没有返回给客户端，但服务端已创建，也要被下架
+        self.assertEqual([101, 102, 103], server.offlined())
+        self.assertEqual({"OFFLINE"}, set(server.status.values()))
+        self.assertIn("已下架本次发布的 3 / 3 件测试物品", lines)
+        self.assertTrue(any("1 件为发布响应超时" in line for line in lines))
+
+    def test_failure_to_query_leftovers_is_reported(self):
+        server = FakeServer(fail_mine=True)
+        code, lines = self.run_script(server, "--seed", "2", "--cleanup")
+        self.assertEqual(1, code)
+        self.assertEqual([101, 102], server.offlined())
+        self.assertTrue(any("id=?" in line and "补查" in line for line in lines))
+
+    def test_list_mine_walks_all_pages(self):
+        server = FakeServer()
+        server.status = {i: "AVAILABLE" for i in range(1, 121)}
+        server.status[7] = "OFFLINE"
+        with mock.patch.object(perf, "call", server):
+            ids = perf.list_mine(LOCAL, "t")
+        self.assertEqual(sorted(set(range(1, 121)) - {7}), sorted(ids))
+        self.assertEqual(3, sum("/users/me/items" in url for _, url in server.requests))
 
     def test_timeout_while_measuring_still_cleans_all_items(self):
         server = FakeServer(fail_measure=True)

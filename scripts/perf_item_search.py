@@ -5,7 +5,8 @@
 加 --seed N 时先注册一个测试账户，经 POST /api/items 在中心点 6 km 内发布 N 件“【测试】”物品。
 **写入只允许本机回环地址**（localhost、127.0.0.0/8、::1），在发出第一个写请求前检查，
 因此不会误向云服务器写测试数据。加 --cleanup 时，无论发布或测量中途是否失败（含超时、Ctrl+C），
-都会逐件下架本次已创建的物品，单件失败不影响其余，最后汇总失败项并以非 0 退出。
+都会逐件下架本次已创建的物品；发布请求在服务端已成功、客户端却超时没拿到 id 的物品，
+通过本次专用测试账户的“我的发布”补查后一并下架。单件失败不影响其余，最后汇总失败项并以非 0 退出。
 
     python3 scripts/perf_item_search.py --base http://127.0.0.1:18081/api --seed 1000 --cleanup
 """
@@ -95,6 +96,18 @@ def measure(base, query, runs, warmup):
     return total, statistics.median(samples), samples[math.ceil(len(samples) * 0.95) - 1], samples[-1]
 
 
+def list_mine(base, token, page_size=50):
+    """本次测试账户仍为可借状态的全部物品 id（账户每次新注册，只含本次发布的测试数据）。"""
+    ids, page = [], 1
+    while True:
+        data = call("GET", "%s/users/me/items?status=AVAILABLE&page=%d&size=%d" % (base, page, page_size),
+                    token=token)["data"]
+        ids.extend(item["id"] for item in data["list"])
+        if not data["list"] or page * page_size >= data["total"]:
+            return ids
+        page += 1
+
+
 def cleanup(base, token, ids):
     """逐件下架，单件失败只记录不中断；返回 [(id, 错误描述)]。"""
     failures = []
@@ -129,14 +142,24 @@ def run(argv=None, out=print):
             total, p50, p95, worst = measure(base, query, args.runs, args.warmup)
             out("| %s | %d | %.2f | %.2f | %.2f |" % (name, total, p50, p95, worst))
     finally:
-        if created and args.cleanup:
+        if token and args.cleanup:
             failures = cleanup(base, token, created)
-            out("已下架本次发布的 %d / %d 件测试物品" % (len(created) - len(failures), len(created)))
+            # 发布在服务端已成功、但响应超时没拿到 id 的物品：按本次测试账户补查
+            known, orphans = set(created), []
+            try:
+                orphans = [item_id for item_id in list_mine(base, token) if item_id not in known]
+            except Exception as error:  # noqa: BLE001
+                failures.append((None, "补查本次测试账户剩余物品失败 %s: %s" % (type(error).__name__, error)))
+            failures += cleanup(base, token, orphans)
+            total = len(created) + len(orphans)
+            out("已下架本次发布的 %d / %d 件测试物品" % (total - sum(1 for i, _ in failures if i is not None), total))
+            if orphans:
+                out("其中 %d 件为发布响应超时、但服务端已创建的物品（按测试账户补查得到）" % len(orphans))
             if failures:
                 exit_code = 1
                 out("以下 %d 件下架失败，请手动处理：" % len(failures))
                 for item_id, reason in failures:
-                    out("  id=%d %s" % (item_id, reason))
+                    out("  id=%s %s" % ("?" if item_id is None else item_id, reason))
         elif created:
             out("本次发布的 %d 件测试物品未下架（未加 --cleanup），id 范围 %d～%d" % (len(created), min(created), max(created)))
     return exit_code
