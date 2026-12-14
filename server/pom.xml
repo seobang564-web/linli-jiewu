@@ -86,6 +86,15 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- 测试 JVM 固定为服务器时区（部署说明要求 Asia/Shanghai）。H2 的 CURRENT_TIMESTAMP 跟随 JVM 时区，
+                         而服务端按上海时间比较，不固定时在非 UTC+8 的电脑上超时类测试会失败（需求与问题清单 P-14）。 -->
+                    <argLine>-Duser.timezone=Asia/Shanghai</argLine>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
