@@ -80,8 +80,7 @@
     <string name="location_grant">授予定位权限</string>
     <string name="location_open_settings">去系统设置开启</string>
     <string name="location_retry">重新定位</string>
-    <string name="location_failed_detail">定位失败（错误码 %1$d）：%2$s</string>
-    <string name="location_failed_unknown">未知原因，请检查定位服务与网络</string>
+    <string name="location_failed_detail">%1$s（错误码 %2$d）</string>
     <string name="location_mock_marker">调试固定位置</string>
     <string name="location_me">我的位置</string>
 
