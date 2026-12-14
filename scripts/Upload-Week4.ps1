@@ -1,6 +1,7 @@
 param(
     [ValidateSet('Deploy', 'Validation', 'All')][string]$Component = 'Deploy',
-    [string]$SshUser = 'ubuntu'
+    [string]$SshUser = 'ubuntu',
+    [ValidateSet(4, 5)][int]$Week = 4
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -11,9 +12,9 @@ if (-not $baseUrlLine) { throw '未找到本机服务器地址配置。' }
 $baseUri = [uri](($baseUrlLine -replace '^server\.baseUrl\s*=\s*', '') -replace '\\:', ':')
 if ($baseUri.Scheme -notin @('http', 'https') -or -not $baseUri.Host -or $baseUri.UserInfo) { throw '服务器地址格式不正确。' }
 $names = switch ($Component) {
-    'Deploy' { 'linli-week4-deploy.zip' }
-    'Validation' { 'linli-week4-validation.zip' }
-    'All' { 'linli-week4-deploy.zip'; 'linli-week4-validation.zip' }
+    'Deploy' { "linli-week$Week-deploy.zip" }
+    'Validation' { "linli-week$Week-validation.zip" }
+    'All' { "linli-week$Week-deploy.zip"; "linli-week$Week-validation.zip" }
 }
 foreach ($name in $names) {
     $archive = Join-Path $projectRoot ".artifacts/$name"

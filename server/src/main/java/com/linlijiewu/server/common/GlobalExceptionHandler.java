@@ -73,7 +73,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception exception) {
-        LOGGER.error("请求处理失败", exception);
+        // MyBatis/JDBC 异常消息可能包含 SQL、用户输入和连接信息，只记录类型与应用代码位置。
+        Throwable cause = org.springframework.core.NestedExceptionUtils.getMostSpecificCause(exception);
+        String location = java.util.Arrays.stream(exception.getStackTrace())
+                .filter(frame -> frame.getClassName().startsWith("com.linlijiewu.server."))
+                .findFirst().map(StackTraceElement::toString).orElse("unknown");
+        LOGGER.error("请求处理失败 type={} cause={} at={}", exception.getClass().getSimpleName(),
+                cause.getClass().getSimpleName(), location);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.failure(50000, "服务器内部错误"));
     }

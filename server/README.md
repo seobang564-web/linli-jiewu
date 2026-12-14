@@ -38,7 +38,7 @@
 ## 验收
 
 - `GET /api/hello`：进程与路由检查，不依赖数据库。
-- `GET /api/health`：MyBatis 连接与七张基础表检查，失败返回 HTTP 503。
+- `GET /api/health` 检查 MyBatis 连接与八张基础表（含 `chat_files`），失败返回 HTTP 503。请通过部署脚本另行核对列和索引。
 - 未实现业务接口不提供模拟成功响应。
 
 ## 配置
@@ -69,6 +69,10 @@
 
 WebSocket 地址为 `/ws?token=...`，也可单独使用 Bearer 头。仅接受文本 ping/pong 心跳，消息通过 REST 发送。MESSAGE 投递至对方所有连接，BORROW_UPDATED 投递至订单双方；仅在事务成功提交后触发，回滚及幂等重试不推送。Token 过期及心跳超时连接被清理；断线数据以消息游标补拉，客户端负责重连与轮询。
 
-第 4 周最终 Maven verify 共 60 项通过（含 9 项真实 WebSocket 测试），数据库测试使用 H2；本周新版云端部署、公网借还回归 36 项、HTTP/WebSocket 13 类及 MySQL 隔离库 17 项验收已于 2026-11-30 全部通过，包含实际定时扫描、故障回滚与推送隔离，临时资源已清理。运行 `.\scripts\Package-Server.ps1`（仓库根目录）生成 `.artifacts/linli-week4-deploy.zip`。
+第 4 周最终 Maven verify 共 60 项通过（含 9 项真实 WebSocket 测试）。2026-11-30 已通过该版本公网借还回归 36 项、HTTP/WebSocket 13 类及 MySQL 隔离库 17 项验收。
+
+第 5 周在仓库根目录运行 `.\scripts\Package-Server.ps1 -Week 5` 和 `.\scripts\Package-Week4Validation.ps1 -Week 5`。可按[部署说明](../docs/部署说明.md)先在本机临时 MySQL 上验收两个包，部署后再在服务器隔离库验证。日志记录 API 写操作及失败请求的方法、路由模板、HTTP 状态和耗时，异常保留错误类型、根因类型及应用代码位置。
+
+2026-12-14 已完成第五周云端迁移与部署，服务器隔离库 21 项、公网借还 36 项、HTTP/WebSocket 16 组验收通过，见[第五周记录](../docs/周记录/第5周.md)。
 
 超时任务默认每分钟，每批 100 笔；环境变量 BORROW_EXPIRY_CRON/BORROW_EXPIRY_BATCH_SIZE 可覆盖，cron 设为 `-` 禁用。部署后首轮扫描会处理已有的到期 PENDING，其他状态及仅 dueAt 逾期的订单保持原有规则。第 4 周沿用原有七张表，部署脚本会额外核验聊天字段、唯一键与引擎。第 5 周聊天补全（接口 v0.6）需先执行 `docs/migrations/003_chat_attachments.sql`，健康检查与部署脚本同时核验 `chat_files` 表和消息附件列。

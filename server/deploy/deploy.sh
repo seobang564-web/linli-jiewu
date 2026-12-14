@@ -59,14 +59,17 @@ borrow_key=$(mysql --batch --skip-column-names -e \
      WHERE TABLE_SCHEMA = 'linli_jiewu' AND TABLE_NAME = 'borrows' AND INDEX_NAME = 'uk_borrows_request' AND NON_UNIQUE = 0")
 transactional_tables=$(mysql --batch --skip-column-names -e \
     "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'linli_jiewu'
-     AND TABLE_NAME IN ('items', 'borrows', 'borrow_logs', 'conversations', 'messages') AND ENGINE = 'InnoDB'")
+     AND TABLE_NAME IN ('users', 'images', 'items', 'borrows', 'borrow_logs', 'conversations', 'messages', 'chat_files') AND ENGINE = 'InnoDB'")
 conversation_key=$(mysql --batch --skip-column-names -e \
     "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS
      WHERE TABLE_SCHEMA = 'linli_jiewu' AND TABLE_NAME = 'conversations' AND INDEX_NAME = 'uk_conv_item_borrower' AND NON_UNIQUE = 0")
 message_key=$(mysql --batch --skip-column-names -e \
     "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS
      WHERE TABLE_SCHEMA = 'linli_jiewu' AND TABLE_NAME = 'messages' AND INDEX_NAME = 'uk_msg_client' AND NON_UNIQUE = 0")
-if [[ "$borrow_key" != 'borrower_id,request_id' || "$conversation_key" != 'item_id,borrower_id' || "$message_key" != 'sender_id,client_msg_id' || "$transactional_tables" != '5' ]]; then
+file_key=$(mysql --batch --skip-column-names -e \
+    "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS
+     WHERE TABLE_SCHEMA = 'linli_jiewu' AND TABLE_NAME = 'chat_files' AND INDEX_NAME = 'uk_chat_files_name' AND NON_UNIQUE = 0")
+if [[ "$borrow_key" != 'borrower_id,request_id' || "$conversation_key" != 'item_id,borrower_id' || "$message_key" != 'sender_id,client_msg_id' || "$file_key" != 'file_name' || "$transactional_tables" != '8' ]]; then
     echo '借还/聊天唯一键或 InnoDB 引擎不符合约定，现有 JAR 未替换。请先核对数据库结构。' >&2
     exit 1
 fi
@@ -145,7 +148,7 @@ echo 'Hello 接口：'
 curl --fail --silent --show-error --max-time 8 http://127.0.0.1:8080/api/hello
 printf '\n数据库健康检查：\n'
 if ! curl --fail-with-body --silent --show-error --max-time 8 http://127.0.0.1:8080/api/health; then
-    printf '\n数据库检查失败：确认 linli 的密码、权限和七张表（含 images）。可用 --configure 重填密码；无需重新建表。\n' >&2
+    printf '\n数据库检查失败：确认 linli 的密码、权限和八张表（含 images 与 chat_files）。无需重新建表。\n' >&2
     exit 1
 fi
 printf '\n部署成功。还需从本机验证公网访问，并在腾讯云防火墙放行 TCP 8080。\n'

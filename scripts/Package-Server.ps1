@@ -1,10 +1,18 @@
-param([ValidateSet(2, 3, 4)][int]$Week = 4)
+param([ValidateSet(2, 3, 4, 5)][int]$Week = 5)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $jarPath = Join-Path $projectRoot 'server/target/app.jar'
 if (-not (Test-Path -LiteralPath $jarPath)) {
     throw '没有可部署的 app.jar。先运行 .\scripts\Build-Week1.ps1 -Component Server。'
+}
+$jar = [IO.Compression.ZipFile]::OpenRead($jarPath)
+try {
+    if ($jar.Entries.FullName -match '^BOOT-INF/classes/(.*/)?(application-(dev|prod|local)\.(ya?ml|properties)|server\.env|\.env)$') {
+        throw 'JAR 包含本地或生产配置。请移除敏感资源并清理构建目录后重新构建。'
+    }
+} finally {
+    $jar.Dispose()
 }
 $stagePath = Join-Path $projectRoot ".artifacts/linli-week$Week-deploy"
 New-Item -ItemType Directory -Path $stagePath -Force | Out-Null
