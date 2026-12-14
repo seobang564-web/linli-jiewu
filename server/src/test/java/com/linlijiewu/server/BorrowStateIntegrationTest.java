@@ -3,6 +3,8 @@ package com.linlijiewu.server;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +27,7 @@ class BorrowStateIntegrationTest extends BorrowTestSupport {
         read("/api/borrows?role=owner", owner).andExpect(jsonPath("$.data.list[0].owner.contact").value("私人联系方式"));
         action(id, "handover", owner).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("BORROWING"));
         assertThat(itemStatus(item)).isEqualTo("LENT");
-        jdbc.update("UPDATE borrows SET due_at = DATEADD('DAY', -1, CURRENT_TIMESTAMP) WHERE id = ?", id);
+        jdbc.update("UPDATE borrows SET due_at = ? WHERE id = ?", LocalDateTime.now(ZoneId.of("Asia/Shanghai")).minusDays(1), id);
         read("/api/borrows/" + id, borrower).andExpect(jsonPath("$.data.overdue").value(true));
         action(id, "return", borrower).andExpect(status().isOk());
         send("/api/borrows/" + id + "/deny-return", Map.of("reason", "  尚有雨渍  "), owner)
@@ -121,7 +123,8 @@ class BorrowStateIntegrationTest extends BorrowTestSupport {
     void expiredApplicationCannotBeAcceptedAndDueDateAloneDoesNotReleaseItem() throws Exception {
         Account owner = account(), borrower = account();
         long item = item(owner), id = borrow(item, borrower);
-        jdbc.update("UPDATE borrows SET expires_at = DATEADD('SECOND', -1, CURRENT_TIMESTAMP), due_at = DATEADD('DAY', -1, CURRENT_TIMESTAMP) WHERE id = ?", id);
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Shanghai"));
+        jdbc.update("UPDATE borrows SET expires_at = ?, due_at = ? WHERE id = ?", now.minusSeconds(1), now.minusDays(1), id);
         action(id, "accept", owner).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(40901));
         read("/api/borrows/" + id, owner).andExpect(jsonPath("$.data.status").value("PENDING"))
                 .andExpect(jsonPath("$.data.overdue").value(true)).andExpect(jsonPath("$.data.owner.contact").isEmpty());

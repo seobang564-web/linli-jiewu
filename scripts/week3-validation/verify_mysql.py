@@ -6,7 +6,6 @@ import datetime as dt
 import hashlib
 import json
 import os
-import pwd
 import re
 import shutil
 import socket
@@ -18,8 +17,42 @@ from pathlib import Path
 from verify_week3 import Verification
 
 
-def mysql(sql, database=None):
-    command = ["mysql", "--protocol=socket", "--batch", "--skip-column-names", "--default-character-set=utf8mb4"]
+BASE_TABLES = ("users", "images", "items", "borrows", "borrow_logs", "conversations", "messages")
+TABLES = BASE_TABLES + ("chat_files",)
+
+
+def check_schema(mysql, database, tables=TABLES):
+    names = ",".join("'" + name + "'" for name in tables)
+    engines = mysql(f"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='{database}' "
+                    f"AND TABLE_NAME IN ({names}) AND ENGINE='InnoDB'")
+    missing = set(tables) - set(engines.splitlines())
+    if missing:
+        raise RuntimeError("missing or non-InnoDB tables: " + ", ".join(sorted(missing)) +
+                           ("; check 003_chat_attachments.sql" if "chat_files" in missing else ""))
+    keys = {"borrows": ("uk_borrows_request", "borrower_id,request_id"),
+            "conversations": ("uk_conv_item_borrower", "item_id,borrower_id"),
+            "messages": ("uk_msg_client", "sender_id,client_msg_id")}
+    if "chat_files" in tables:
+        keys["chat_files"] = ("uk_chat_files_name", "file_name")
+        for table, required in (("messages", {"type", "attachment_id", "payload"}),
+                                ("chat_files", {"file_id", "owner_id", "file_name", "original_name",
+                                                "mime_type", "size_bytes", "created_at"})):
+            columns = mysql(f"SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='{database}' "
+                            f"AND TABLE_NAME='{table}'")
+            missing = required - set(columns.splitlines())
+            if missing:
+                raise RuntimeError(f"check 003_chat_attachments.sql: {table} missing " + ", ".join(sorted(missing)))
+    for table, (index, expected) in keys.items():
+        actual = mysql("SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS "
+                       f"WHERE TABLE_SCHEMA='{database}' AND TABLE_NAME='{table}' AND INDEX_NAME='{index}' AND NON_UNIQUE=0")
+        if actual != expected:
+            raise RuntimeError(f"missing or invalid unique index: {table}.{index}")
+    return {"innodbTables": len(tables), "idempotencyUniqueKey": keys["borrows"][1],
+            "uniqueKeys": [name for name, _ in keys.values()]}
+
+
+def query(options, sql, database=None):
+    command = ["mysql", *options, "--batch", "--skip-column-names", "--default-character-set=utf8mb4"]
     if database:
         command.append(database)
     result = subprocess.run(command, input=sql + ";\n", text=True, encoding="utf-8", capture_output=True, timeout=20)
@@ -34,25 +67,41 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
     parser.add_argument("--source-database", default="linli_jiewu")
     parser.add_argument("--output", default=f"week{week}-mysql-results.json")
     args = parser.parse_args()
-    if os.geteuid() != 0:
-        parser.error("run using sudo python3 verify_mysql.py")
+    if os.name != "posix" or os.geteuid() != 0:
+        parser.error("run on the Linux server using sudo python3 " + parser.prog)
     if not re.fullmatch(r"[A-Za-z0-9_]+", args.source_database):
         parser.error("invalid source database")
     for command in ("mysql", "mysqldump", "java", "runuser"):
         if not shutil.which(command):
             parser.error("missing command: " + command)
-    jar = Path(args.jar).resolve(strict=True)
-    service_user = pwd.getpwnam("linli")
-    # Values used by DROP/CREATE are always generated here, never supplied by the caller.
-    isolated = f"linli_w{week}v_" + uuid.uuid4().hex[:12]
     expected_hash_file = Path(expected_hash_file) if expected_hash_file else Path(__file__).with_name("expected-jar-sha256.txt")
-    actual_hash = hashlib.sha256(jar.read_bytes()).hexdigest()
-    if expected_hash_file.exists() and expected_hash_file.read_text().strip() != actual_hash:
+    jar = Path(args.jar).resolve(strict=True)
+    if not expected_hash_file.is_file() or expected_hash_file.read_text().strip() != hashlib.sha256(jar.read_bytes()).hexdigest():
         parser.error(f"deployed JAR differs from the week-{week} artifact; stop and check deployment")
+    return run_isolated(args, verifier_type, week, environment_overrides)
+
+
+def run_isolated(args, verifier_type, week, environment_overrides, local_port=None):
+    # The deployment CLI only accepts the local Unix socket. The Windows test launcher
+    # supplies the random port of its own throwaway instance and never reads server.env.
+    db_port = local_port or 3306
+    options = (["--no-defaults", "--protocol=tcp", "--host=127.0.0.1", f"--port={db_port}", "--user=root"]
+               if local_port else ["--protocol=socket"])
+
+    def mysql(sql, database=None):
+        return query(options, sql, database)
+
+    jar = Path(args.jar).resolve(strict=True)
+    isolated = f"linli_w{week}v_" + uuid.uuid4().hex[:12]
+    actual_hash = hashlib.sha256(jar.read_bytes()).hexdigest()
     work = Path(tempfile.mkdtemp(prefix=f"linli-week{week}-verify-"))
-    work.chmod(0o750)
-    os.chown(work, service_user.pw_uid, service_user.pw_gid)
+    if not local_port:
+        import pwd
+        service_user = pwd.getpwnam("linli")
+        work.chmod(0o750)
+        os.chown(work, service_user.pw_uid, service_user.pw_gid)
     result = {"checkedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "sourceDataModified": False,
+              "environment": "local-temporary" if local_port else "deployment-host",
               "isolatedDatabase": isolated, "jarSha256": actual_hash,
               "checks": [], "logPath": str(work / "server.log"), "cleanupErrors": []}
     process = None
@@ -65,16 +114,12 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
             raise RuntimeError("MySQL 8 or 9 is required")
         result["mysqlVersion"] = version
         result["globalIsolation"] = mysql("SELECT @@GLOBAL.transaction_isolation")
-        tables = ["users", "images", "items", "borrows", "borrow_logs", "conversations", "messages"]
-        table_names = ",".join("'" + table + "'" for table in tables)
-        engine_count = mysql(f"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='{args.source_database}' AND TABLE_NAME IN ({table_names}) AND ENGINE='InnoDB'")
-        key = mysql(f"SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='{args.source_database}' AND TABLE_NAME='borrows' AND INDEX_NAME='uk_borrows_request' AND NON_UNIQUE=0")
-        if engine_count != "7" or key != "borrower_id,request_id":
-            raise RuntimeError("source tables must use InnoDB and borrower_id/request_id unique key")
-        result["schema"] = {"innodbTables": 7, "idempotencyUniqueKey": key}
-        dump = subprocess.run(["mysqldump", "--protocol=socket", "--no-data", "--no-tablespaces", "--skip-lock-tables",
+        # Only the original week-3 entry point ships a fixed, pre-attachment JAR hash.
+        tables = BASE_TABLES if week == 3 else TABLES
+        result["schema"] = check_schema(mysql, args.source_database, tables)
+        dump = subprocess.run(["mysqldump", *options, "--no-data", "--no-tablespaces", "--skip-lock-tables",
                                "--skip-add-drop-table", "--skip-comments", "--skip-triggers",
-                               "--set-gtid-purged=OFF", args.source_database] + tables,
+                               "--set-gtid-purged=OFF", args.source_database, *tables],
                               text=True, encoding="utf-8", capture_output=True, timeout=30)
         if dump.returncode:
             raise RuntimeError("schema-only mysqldump failed")
@@ -83,6 +128,7 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
         mysql(f"CREATE DATABASE `{isolated}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
         database_created = True
         mysql(dump.stdout, isolated)
+        result["isolatedSchema"] = check_schema(mysql, isolated, tables)
         password = uuid.uuid4().hex + uuid.uuid4().hex
         mysql(f"CREATE USER '{isolated}'@'127.0.0.1' IDENTIFIED BY '{password}'")
         user_created = True
@@ -90,8 +136,9 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
-        environment = {name: value for name, value in os.environ.items() if name in ("PATH", "LANG", "LC_ALL", "TZ", "JAVA_HOME")}
-        environment.update({"DB_URL": f"jdbc:mysql://127.0.0.1:3306/{isolated}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&connectTimeout=3000&socketTimeout=15000",
+        environment = {name: value for name, value in os.environ.items()
+                       if name in ("PATH", "LANG", "LC_ALL", "TZ", "JAVA_HOME", "SYSTEMROOT", "TEMP", "TMP")}
+        environment.update({"DB_URL": f"jdbc:mysql://127.0.0.1:{db_port}/{isolated}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&connectTimeout=3000&socketTimeout=15000",
                             "DB_USERNAME": isolated, "DB_PASSWORD": password,
                             "JWT_SECRET": base64.b64encode(os.urandom(48)).decode(), "UPLOAD_DIR": str(work / "uploads")})
         environment.update(environment_overrides or {})
@@ -103,7 +150,8 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
                 raise RuntimeError("JDK 17 not found")
             java = str(candidates[0])
         log = (work / "server.log").open("w", encoding="utf-8")
-        process = subprocess.Popen(["runuser", "-u", "linli", "--", java, "-Xms64m", "-Xmx192m",
+        launcher = [] if local_port else ["runuser", "-u", "linli", "--"]
+        process = subprocess.Popen([*launcher, java, "-Xms64m", "-Xmx192m", "-Dfile.encoding=UTF-8",
                                     "-Duser.timezone=Asia/Shanghai", "-jar", str(jar),
                                     "--spring.profiles.active=verify", "--server.address=127.0.0.1",
                                     f"--server.port={port}"], cwd=work, env=environment,
@@ -124,7 +172,7 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
             time.sleep(1)
         if not ready:
             raise RuntimeError("isolated server did not become healthy")
-        authenticated_user = subprocess.run(["mysql", "--protocol=tcp", "--host=127.0.0.1",
+        authenticated_user = subprocess.run(["mysql", "--no-defaults", "--protocol=tcp", "--host=127.0.0.1", f"--port={db_port}",
                                             "--user=" + isolated, "--batch", "--skip-column-names", isolated],
                                            input="SELECT DATABASE(), @@transaction_isolation;\n", text=True,
                                            capture_output=True, timeout=10,
@@ -134,7 +182,7 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
         result["isolatedConnection"] = authenticated_user.stdout.strip()
 
         def lock_probe(item, calls, race):
-            holder = subprocess.Popen(["mysql", "--protocol=socket", "--batch", "--skip-column-names",
+            holder = subprocess.Popen(["mysql", *options, "--batch", "--skip-column-names",
                                        "--unbuffered", isolated], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                       stderr=subprocess.DEVNULL, text=True)
             released = False
@@ -192,6 +240,7 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
         # Errors are controlled messages and never contain SQL text, passwords or tokens.
         if isinstance(error, (RuntimeError, AssertionError)):
             result["error"] = str(error)
+            print(result["error"], flush=True)
         print("FAIL: " + type(error).__name__, flush=True)
     finally:
         if process and process.poll() is None:
@@ -203,6 +252,12 @@ def main(verifier_type=Verification, week=3, expected_hash_file=None, environmen
                 process.wait(timeout=5)
         if log:
             log.close()
+        # This is a new per-run directory. Keep server.log for diagnostics.
+        if (work / "uploads").is_dir():
+            try:
+                shutil.rmtree(work / "uploads")
+            except OSError:
+                result["cleanupErrors"].append("temporaryUploads")
         for created, statement, label in (
                 (database_created, f"DROP DATABASE `{isolated}`", "isolatedDatabase"),
                 (user_created, f"DROP USER '{isolated}'@'127.0.0.1'", "isolatedUser")):

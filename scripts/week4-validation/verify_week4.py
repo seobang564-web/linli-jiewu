@@ -11,7 +11,7 @@ import time
 import urllib.parse
 
 legacy = Path(__file__).resolve().parents[1] / "week3-validation"
-if legacy.is_dir():
+if not Path(__file__).with_name("verify_week3.py").is_file() and legacy.is_dir():
     sys.path.insert(0, str(legacy))
 from verify_week3 import Verification as PreviousVerification
 from ws_client import Client, Rejected
@@ -218,11 +218,11 @@ class Verification(PreviousVerification):
             self.record("隔离MySQL真实定时扫描、系统日志、释放与超时推送", expiry)
 
 
-def main():
+def main(verifier_type=Verification, week=4):
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--allow-remote", action="store_true")
-    parser.add_argument("--output", default="week4-http-ws-results.json")
+    parser.add_argument("--output", default=f"week{week}-http-ws-results.json")
     args = parser.parse_args()
     url = urllib.parse.urlsplit(args.base_url)
     loopback = url.hostname == "localhost"
@@ -234,7 +234,7 @@ def main():
         parser.error("base-url must be an HTTP(S) /api/ URL without credentials, query or fragment")
     if not loopback and not args.allow_remote:
         parser.error("remote tests create dedicated test accounts/items; supply --allow-remote")
-    verifier = Verification(args.base_url)
+    verifier = verifier_type(args.base_url)
     result = {"checkedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "loopback": loopback,
               "databaseVerified": False, "checks": verifier.checks}
     try:
@@ -243,6 +243,7 @@ def main():
         result["errorType"] = type(error).__name__
         if isinstance(error, AssertionError):
             result["error"] = str(error)
+            print(result["error"], flush=True)
     finally:
         result["cleanupErrors"] = verifier.cleanup()
         result["itemIds"] = verifier.items
