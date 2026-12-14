@@ -1,21 +1,27 @@
 package com.linlijiewu.app.util;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import com.linlijiewu.app.R;
 
 /**
- * 高德定位错误码 → 用户能看懂、能照着做的提示。
+ * 定位失败 → 用户能看懂、能照着做的提示。
  * 原来直接显示“定位失败（错误码 N）：英文/技术描述”，用户不知道该怎么办；
- * 这里按原因归类，错误码保留在括号里方便反馈问题。纯 Java，便于单元测试。
- * 错误码含义见高德定位 SDK 的 AMapLocation 错误码说明。
+ * 这里结合高德错误码、应用定位权限和系统定位开关判断原因，错误码保留在括号里方便反馈问题。
+ * 纯 Java，便于单元测试。错误码含义见高德定位 SDK 错误码表
+ * （https://lbs.amap.com/api/android-location-sdk/guide/utilities/errorcode）。
  */
 public final class LocationErrors {
     private LocationErrors() {
     }
 
     public enum Kind {
-        /** 12：已授权时出现，说明系统定位开关关闭（未授权的情况在请求权限时就处理了）。 */
+        /** 应用没有定位权限（高德错误码 12 的官方含义），引导授权。 */
+        NO_PERMISSION,
+        /** 已授权，但系统定位开关关闭，引导去系统定位设置。 */
         SERVICE_OFF,
+        /** 错误码 12，但权限和系统开关都正常：多为只给了“大致位置”或被系统限制，提示核对应用权限。 */
+        PERMISSION_LIMITED,
         /** 4 请求服务器异常、13 无 Wi-Fi/基站且 GPS 不可用、18 飞行模式且关了 Wi-Fi、19 无 SIM 卡且关了 Wi-Fi。 */
         NETWORK,
         /** 14：GPS 信号差。 */
@@ -27,9 +33,29 @@ public final class LocationErrors {
         UNKNOWN
     }
 
-    public static Kind classify(int errorCode) {
+    /**
+     * 开始定位前、从系统设置返回时的检查：先看应用权限，再看系统定位开关。
+     * 两者都满足返回 null，可以开始定位。
+     */
+    @Nullable
+    public static Kind preflight(boolean hasPermission, boolean serviceEnabled) {
+        if (!hasPermission) {
+            return Kind.NO_PERMISSION;
+        }
+        return serviceEnabled ? null : Kind.SERVICE_OFF;
+    }
+
+    /**
+     * 定位回调失败时的归类。权限或开关有问题时以它们为准（用户能直接处理），
+     * 否则再按错误码区分；错误码 12 不再直接当作“系统定位关闭”。
+     */
+    public static Kind classify(int errorCode, boolean hasPermission, boolean serviceEnabled) {
+        Kind blocked = preflight(hasPermission, serviceEnabled);
+        if (blocked != null) {
+            return blocked;
+        }
         switch (errorCode) {
-            case 12: return Kind.SERVICE_OFF;
+            case 12: return Kind.PERMISSION_LIMITED;
             case 4:
             case 13:
             case 18:
@@ -44,7 +70,9 @@ public final class LocationErrors {
     @StringRes
     public static int message(Kind kind) {
         switch (kind) {
+            case NO_PERMISSION: return R.string.location_permission_denied;
             case SERVICE_OFF: return R.string.location_service_off;
+            case PERMISSION_LIMITED: return R.string.location_error_permission_limited;
             case NETWORK: return R.string.location_error_network;
             case WEAK_SIGNAL: return R.string.location_error_weak_signal;
             case MOCKED: return R.string.location_error_mocked;

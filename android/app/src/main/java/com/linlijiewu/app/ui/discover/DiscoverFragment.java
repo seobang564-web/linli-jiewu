@@ -386,9 +386,8 @@ public class DiscoverFragment extends Fragment {
             useMockLocation(mock);
             return;
         }
-        if (!locationServiceEnabled()) {
-            // 系统定位开关关闭时高德只会反复回调错误码 12，直接引导用户去打开
-            showState(State.SERVICE_OFF, null);
+        // 先核对应用权限，再核对系统定位开关；任一不满足都不启动高德定位
+        if (showBlockedState(LocationErrors.preflight(hasLocationPermission(), locationServiceEnabled()))) {
             return;
         }
         showState(State.LOCATING, null);
@@ -461,10 +460,9 @@ public class DiscoverFragment extends Fragment {
             }
         } else if (!hasCentered) {
             // 已经定位成功过的话，偶发失败不打扰用户，保留上次位置
-            LocationErrors.Kind kind = LocationErrors.classify(errorCode);
-            if (kind == LocationErrors.Kind.SERVICE_OFF) {
-                showState(State.SERVICE_OFF, null);
-            } else {
+            // 错误码 12 在高德表中是“缺少定位权限”，不能直接当作系统开关关闭：先实际核对权限与开关
+            LocationErrors.Kind kind = LocationErrors.classify(errorCode, hasLocationPermission(), locationServiceEnabled());
+            if (!showBlockedState(kind)) {
                 showState(State.FAILED, getString(R.string.location_failed_detail,
                         getString(LocationErrors.message(kind)), errorCode));
             }
@@ -711,6 +709,43 @@ public class DiscoverFragment extends Fragment {
         }
     }
 
+    /**
+     * 缺权限 → PERMISSION_DENIED（按钮请求授权）；系统开关关闭 → SERVICE_OFF（按钮去系统定位设置）。
+     * 两种都停止高德持续定位，避免后台反复回调。返回是否已处理。
+     */
+    private boolean showBlockedState(@Nullable LocationErrors.Kind kind) {
+        if (kind == LocationErrors.Kind.NO_PERMISSION) {
+            if (map != null) {
+                map.setMyLocationEnabled(false);
+            }
+            // 运行中被收回权限时还没被拒绝过，先弹系统授权；授权结果回调里会重新判断是否永久拒绝
+            if (state != State.PERMISSION_DENIED) {
+                permissionPermanentlyDenied = false;
+            }
+            showState(State.PERMISSION_DENIED, null);
+            return true;
+        }
+        if (kind == LocationErrors.Kind.SERVICE_OFF) {
+            if (map != null) {
+                map.setMyLocationEnabled(false);
+            }
+            showState(State.SERVICE_OFF, null);
+            return true;
+        }
+        return false;
+    }
+
+    /** 从系统设置（应用权限页或系统定位开关页）返回后重新核对，两项都满足才自动重新定位。 */
+    private void recheckAfterSettings() {
+        LocationErrors.Kind blocked = LocationErrors.preflight(hasLocationPermission(), locationServiceEnabled());
+        if (blocked == null) {
+            startLocating();
+        } else if (!(blocked == LocationErrors.Kind.NO_PERMISSION && state == State.PERMISSION_DENIED)) {
+            // 状态变了才刷新（如在定位开关页顺手收回了权限）；没变则保持原提示和按钮
+            showBlockedState(blocked);
+        }
+    }
+
     private boolean locationServiceEnabled() {
         LocationManager manager = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
         // 拿不到系统服务时按“已开启”处理，交给高德的错误码兜底
@@ -767,13 +802,9 @@ public class DiscoverFragment extends Fragment {
         if (mapView != null) {
             mapView.onResume();
         }
-        // 从系统设置授权回来后自动重新定位
-        if (state == State.PERMISSION_DENIED && hasLocationPermission()) {
-            startLocating();
-        }
-        // 从系统设置打开定位开关回来后自动重新定位
-        if (state == State.SERVICE_OFF && locationServiceEnabled()) {
-            startLocating();
+        // 从应用权限页或系统定位开关页返回：分别核对权限与开关，都满足才自动重新定位
+        if (state == State.PERMISSION_DENIED || state == State.SERVICE_OFF) {
+            recheckAfterSettings();
         }
         if (center != null && !isHidden()) { reloadItems(); }
     }
