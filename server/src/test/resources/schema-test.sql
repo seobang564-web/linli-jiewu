@@ -16,6 +16,7 @@ CREATE TABLE items (
     pickup_label VARCHAR(100) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE', active_borrow_id BIGINT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX idx_items_geo ON items(status, pickup_lat, pickup_lng);
 CREATE TABLE borrows (
     id BIGINT AUTO_INCREMENT PRIMARY KEY, item_id BIGINT NOT NULL REFERENCES items(id),
     owner_id BIGINT NOT NULL REFERENCES users(id), borrower_id BIGINT NOT NULL REFERENCES users(id),
