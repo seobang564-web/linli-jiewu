@@ -1,6 +1,7 @@
 package com.linlijiewu.app.util;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -34,6 +35,22 @@ public class LocationErrorsTest {
     public void missingPermissionOrSwitchWinsOverOtherCodes() {
         assertEquals(Kind.NO_PERMISSION, LocationErrors.classify(13, false, true));
         assertEquals(Kind.SERVICE_OFF, LocationErrors.classify(4, true, false));
+    }
+
+    @Test
+    public void afterFirstFixOnlyBlockingFailuresAreReported() {
+        // 还没定位成功过：任何失败都提示
+        for (Kind kind : Kind.values()) {
+            assertTrue(kind.name(), LocationErrors.shouldReport(kind, false));
+        }
+        // 定位成功后中途关闭系统定位、收回权限：必须提示
+        assertTrue(LocationErrors.shouldReport(LocationErrors.classify(12, true, false), true));
+        assertTrue(LocationErrors.shouldReport(LocationErrors.classify(12, false, true), true));
+        // 定位成功后的偶发网络、信号问题：保留上次位置，不打扰
+        assertFalse(LocationErrors.shouldReport(LocationErrors.classify(13, true, true), true));
+        assertFalse(LocationErrors.shouldReport(LocationErrors.classify(14, true, true), true));
+        assertFalse(LocationErrors.shouldReport(LocationErrors.classify(12, true, true), true));
+        assertFalse(LocationErrors.isBlocking(null));
     }
 
     @Test

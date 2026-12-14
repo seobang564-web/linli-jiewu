@@ -67,6 +67,19 @@ public final class LocationErrors {
         }
     }
 
+    /** 缺权限或系统定位关闭：用户不处理就无法再定位，需要提示并给出操作入口。 */
+    public static boolean isBlocking(@Nullable Kind kind) {
+        return kind == Kind.NO_PERMISSION || kind == Kind.SERVICE_OFF;
+    }
+
+    /**
+     * 定位失败是否要提示用户。还没定位成功过时都提示；已经定位成功过的话，
+     * 网络波动、信号弱等偶发失败保留上次位置、不打扰用户，但中途关闭系统定位或收回权限必须提示。
+     */
+    public static boolean shouldReport(Kind kind, boolean locatedBefore) {
+        return !locatedBefore || isBlocking(kind);
+    }
+
     @StringRes
     public static int message(Kind kind) {
         switch (kind) {

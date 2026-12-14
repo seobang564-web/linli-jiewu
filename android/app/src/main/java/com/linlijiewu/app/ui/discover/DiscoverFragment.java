@@ -458,10 +458,13 @@ public class DiscoverFragment extends Fragment {
             if (state != State.LOCATED) {
                 showState(State.LOCATED, null);
             }
-        } else if (!hasCentered) {
-            // 已经定位成功过的话，偶发失败不打扰用户，保留上次位置
+        } else {
             // 错误码 12 在高德表中是“缺少定位权限”，不能直接当作系统开关关闭：先实际核对权限与开关
             LocationErrors.Kind kind = LocationErrors.classify(errorCode, hasLocationPermission(), locationServiceEnabled());
+            // 已经定位成功过的话，偶发失败不打扰用户、保留上次位置；但中途关闭系统定位或收回权限必须提示
+            if (!LocationErrors.shouldReport(kind, hasCentered)) {
+                return;
+            }
             if (!showBlockedState(kind)) {
                 showState(State.FAILED, getString(R.string.location_failed_detail,
                         getString(LocationErrors.message(kind)), errorCode));
@@ -805,6 +808,9 @@ public class DiscoverFragment extends Fragment {
         // 从应用权限页或系统定位开关页返回：分别核对权限与开关，都满足才自动重新定位
         if (state == State.PERMISSION_DENIED || state == State.SERVICE_OFF) {
             recheckAfterSettings();
+        } else if (state == State.LOCATED && mockLocation() == null) {
+            // 定位成功后切到后台关了系统定位或收回权限：回来立即提示，不必等下一次定位回调
+            showBlockedState(LocationErrors.preflight(hasLocationPermission(), locationServiceEnabled()));
         }
         if (center != null && !isHidden()) { reloadItems(); }
     }
