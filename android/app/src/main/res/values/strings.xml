@@ -40,7 +40,6 @@
     <string name="auth_optional">选填</string>
     <string name="auth_contact_hint">例如 微信 shuyu_01</string>
     <string name="auth_contact_note">仅在订单被接受后对双方可见</string>
-    <string name="auth_agree">我已阅读并同意《用户协议》《隐私政策》</string>
     <string name="auth_submit_register">注册并登录</string>
     <string name="auth_submit_login">登录</string>
     <string name="auth_guest">先随便看看 ›</string>
@@ -70,7 +69,7 @@
     <string name="loading_search">正在搜索附近</string>
     <string name="loading_nearby">正在加载附近的物品</string>
     <string name="privacy_title">隐私政策说明</string>
-    <string name="privacy_message">为了在地图上显示你附近的闲置物品，本应用集成了高德地图、定位与搜索 SDK。\n\n在你同意后，高德 SDK 会获取你的位置信息、设备信息与网络状态，仅用于地图展示、定位与附近检索。你的精确位置不会被本应用上传或公开，发布物品时只提交你选择的交接点。\n\n你可以随时在系统设置中关闭定位权限。</string>
+    <string name="privacy_message">为了在地图上显示你附近的闲置物品，本应用集成了高德地图、定位与搜索 SDK。\n\n在你同意后，高德 SDK 会获取你的位置信息、设备信息与网络状态，仅用于地图展示、定位与附近检索。查询附近物品时，本应用会把搜索中心的坐标发给服务器计算距离，不保存也不公开；发布物品时只提交你选择的交接点。\n\n你可以随时在系统设置中关闭定位权限。</string>
     <string name="privacy_agree">同意</string>
     <string name="privacy_disagree">不同意</string>
     <string name="privacy_required">需要同意隐私政策后才能使用地图。</string>
@@ -159,7 +158,6 @@
     <string name="publish_save_draft">存草稿</string>
     <string name="publish_submit">发布</string>
     <string name="publish_err_title">请填写标题</string>
-    <string name="publish_draft_toast">草稿已保存</string>
     <string name="loading_publish">正在上传并发布</string>
 
     <!-- 交接点 -->
@@ -232,7 +230,6 @@
     <string name="profile_edit_nickname_hint">邻居们看到的名字</string>
     <string name="profile_edit_contact">联系方式</string>
     <string name="profile_edit_contact_hint">如：微信 linli01 或手机号，可留空</string>
-    <string name="profile_edit_contact_note">联系方式仅自己可见；订单被物主接受后，才会在订单中展示给交易对方，方便约定交接。留空保存即清除。</string>
     <string name="profile_edit_save">保存</string>
     <string name="profile_edit_saving">正在保存…</string>
     <string name="profile_edit_loading">正在读取资料…</string>
@@ -244,7 +241,6 @@
     <string name="profile_draft_empty">草稿箱是空的。\n发布物品时点“存草稿”，下次可以从这里继续编辑。</string>
     <string name="profile_draft_publish">去发布</string>
     <string name="profile_draft_untitled">（未填写标题）</string>
-    <string name="profile_draft_no_place">未选择</string>
     <string name="profile_draft_continue">继续编辑</string>
     <string name="profile_draft_delete">删除草稿</string>
     <string name="profile_draft_delete_confirm">删除后无法恢复，确定删除这份草稿吗？</string>
@@ -258,12 +254,7 @@
     <string name="profile_location_denied">未允许</string>
     <string name="profile_location_on">已开启</string>
     <string name="profile_location_off">已关闭</string>
-    <string name="drafts_category">分类</string>
-    <string name="drafts_place">交接点</string>
-    <string name="drafts_desc">描述</string>
-    <string name="drafts_desc_empty">（未填写描述）</string>
     <string name="drafts_saved_at">保存于 %1$s</string>
-    <string name="drafts_note">草稿只保存在这台手机上，每个账户一份；发布成功后自动清除。</string>
     <string name="history_note">在“找东西”页搜索并确认后记录，只保存在这台手机上，每个账户最多 20 条。点关键词可直接再次搜索。</string>
     <string name="history_clear_all">清空搜索历史</string>
     <string name="history_remove">删除“%1$s”</string>

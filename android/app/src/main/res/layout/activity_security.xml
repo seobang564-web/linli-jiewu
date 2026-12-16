@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 账号安全：设置找回账号用的密保问题 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/background">
+    <include android:id="@+id/top" layout="@layout/view_top_bar" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="4dp" android:paddingBottom="18dp">
+            <TextView android:id="@+id/state" style="@style/T.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="22dp" android:layout_marginEnd="22dp" android:layout_marginBottom="14dp" android:lineSpacingMultiplier="1.35" />
+            <LinearLayout style="@style/Card" android:orientation="vertical" android:paddingStart="18dp" android:paddingEnd="18dp">
+                <LinearLayout style="@style/FormRow">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView style="@style/T.Label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/auth_question" />
+                        <TextView android:id="@+id/pickQuestion" style="@style/T" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="0dp" android:paddingBottom="4dp" android:text="@string/auth_question_pick" android:textColor="@color/olive" android:textSize="13sp" />
+                    </LinearLayout>
+                    <EditText android:id="@+id/question" style="@style/Field" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/auth_question_hint" android:importantForAutofill="no" android:maxLength="50" />
+                </LinearLayout>
+                <View style="@style/FormDivider" />
+                <LinearLayout style="@style/FormRow">
+                    <TextView style="@style/T.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/auth_answer" />
+                    <EditText android:id="@+id/answer" style="@style/Field" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/auth_answer_hint" android:maxLength="32" android:importantForAutofill="no" />
+                </LinearLayout>
+                <View style="@style/FormDivider" />
+                <LinearLayout style="@style/FormRow">
+                    <TextView style="@style/T.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/security_password" />
+                    <EditText android:id="@+id/password" style="@style/Field" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/security_password_hint" android:maxLength="32" android:autofillHints="password" android:inputType="textPassword" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView style="@style/T.Sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="22dp" android:layout_marginTop="8dp" android:layout_marginEnd="22dp" android:lineSpacingMultiplier="1.3" android:text="@string/security_note" />
+        </LinearLayout>
+    </ScrollView>
+    <com.google.android.material.button.MaterialButton android:id="@+id/save" style="@style/Btn" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="18dp" android:text="@string/security_save" />
+</LinearLayout>

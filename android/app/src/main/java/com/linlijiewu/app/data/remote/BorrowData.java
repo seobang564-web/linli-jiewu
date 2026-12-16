@@ -17,7 +17,7 @@ public final class BorrowData {
     public Long conversationId;
     public String createdAt;
     public String updatedAt;
-    public static final class Person { public long id; public String nickname; public String contact; }
+    public static final class Person { public long id; public String nickname; public String contact; public String avatarUrl; }
     public static final class Page { public long total; public int page; public int size; public List<BorrowData> list; }
     public static final class Log { public String fromStatus; public String toStatus; public Person actor; public String reason; public String createdAt; }
     public static final class Create { public long itemId; public String dueAt; public String note; public String requestId; }

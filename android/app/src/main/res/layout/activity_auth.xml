@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -108,19 +109,34 @@
                         <TextView style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:textSize="11.5sp" android:text="@string/auth_contact_note" />
                     </LinearLayout>
                 </LinearLayout>
+                <View style="@style/FormDivider" />
+                <LinearLayout style="@style/FormRow">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView style="@style/T.Label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/auth_question_optional" />
+                        <TextView android:id="@+id/pickQuestion" style="@style/T" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:paddingStart="8dp" android:paddingTop="4dp" android:paddingEnd="0dp" android:paddingBottom="4dp" android:text="@string/auth_question_pick" android:textColor="@color/olive" android:textSize="13sp" />
+                    </LinearLayout>
+                    <EditText android:id="@+id/question" style="@style/Field" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/auth_question_hint" android:importantForAutofill="no" android:maxLength="50" />
+                </LinearLayout>
+                <View style="@style/FormDivider" />
+                <LinearLayout style="@style/FormRow">
+                    <TextView style="@style/T.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/auth_answer" />
+                    <EditText android:id="@+id/answer" style="@style/Field" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/auth_answer_hint" android:importantForAutofill="no" android:maxLength="32" />
+                    <TextView style="@style/T.Sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/auth_question_note" android:textSize="11.5sp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <CheckBox
-            android:id="@+id/agree"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:buttonTint="@color/olive"
-            android:checked="true"
-            android:text="@string/auth_agree"
-            android:textColor="@color/ink_2"
-            android:textSize="12.5sp" />
+        <TextView android:id="@+id/forgot" style="@style/T" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:background="?attr/selectableItemBackground" android:padding="10dp" android:text="@string/auth_forgot" android:textColor="@color/olive" android:textSize="13sp" />
+
+        <!-- 协议名单独成控件才能点开；大字体下自动换行 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <CheckBox android:id="@+id/agree" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/olive" android:checked="true" android:contentDescription="@string/auth_agree_cd" />
+            <com.google.android.material.chip.ChipGroup android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" app:chipSpacingHorizontal="0dp" app:chipSpacingVertical="0dp">
+                <TextView android:id="@+id/agreeText" style="@style/AgreeText" android:text="@string/auth_agree_prefix" android:textColor="@color/ink_2" />
+                <TextView android:id="@+id/agreeTerms" style="@style/AgreeText" android:text="@string/auth_agree_terms" android:textColor="@color/olive" />
+                <TextView android:id="@+id/agreePrivacy" style="@style/AgreeText" android:text="@string/auth_agree_privacy" android:textColor="@color/olive" />
+            </com.google.android.material.chip.ChipGroup>
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/submit"

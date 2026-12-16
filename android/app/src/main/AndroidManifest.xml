@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- 仅 Android 9 及以下保存图片到相册时需要 -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
         android:allowBackup="false"
@@ -20,6 +22,11 @@
         <activity android:name=".ui.item.MyItemsActivity" android:exported="false" />
         <activity android:name=".ui.profile.ProfileEditActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.profile.DraftsActivity" android:exported="false" />
+        <activity android:name=".ui.profile.FavoritesActivity" android:exported="false" />
+        <activity android:name=".ui.profile.ContactActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.profile.SecurityActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.auth.RecoveryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.common.ImageViewerActivity" android:exported="false" />
         <activity android:name=".ui.profile.SearchHistoryActivity" android:exported="false" />
         <activity android:name=".ui.profile.LocationStatusActivity" android:exported="false" />
         <activity android:name=".ui.profile.ArticleActivity" android:exported="false" />

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Card" android:orientation="vertical" android:padding="16dp" android:stateListAnimator="@animator/press_sink">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <ImageView android:id="@+id/thumb" android:layout_width="64dp" android:layout_height="64dp" android:background="@drawable/bg_round16_clip" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/title" style="@style/T.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" />
+            <TextView android:id="@+id/summary" style="@style/T.Sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:maxLines="1" />
+            <TextView android:id="@+id/description" style="@style/T.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:maxLines="2" android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/saved" style="@style/T.Sub" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="11.5sp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/delete" style="@style/Btn.Small.Outline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/orders_delete_short" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/edit" style="@style/Btn.Small.Dark" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="@string/profile_draft_continue" />
+    </LinearLayout>
+</LinearLayout>

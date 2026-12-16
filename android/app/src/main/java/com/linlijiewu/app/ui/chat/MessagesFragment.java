@@ -21,6 +21,7 @@ import com.linlijiewu.app.data.remote.FileUrls;
 import com.linlijiewu.app.databinding.FragmentMessagesBinding;
 import com.linlijiewu.app.databinding.ItemConversationBinding;
 import com.linlijiewu.app.ui.auth.AuthActivity;
+import com.linlijiewu.app.ui.common.Avatars;
 import com.linlijiewu.app.ui.common.Motion;
 import com.linlijiewu.app.ui.common.Session;
 import com.linlijiewu.app.ui.common.Ui;
@@ -123,9 +124,9 @@ public class MessagesFragment extends Fragment {
             String itemTitle = conversation.item == null || conversation.item.title == null
                     ? "" : conversation.item.title;
             long peerId = conversation.peer == null ? 0 : conversation.peer.id;
-            row.avatar.setText(Initials.of(peerName));
             row.avatar.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(
                     requireContext(), AVATAR_COLORS[(int) Math.abs(peerId % AVATAR_COLORS.length)])));
+            Avatars.bind(row.avatar, peerName, conversation.peer == null ? null : conversation.peer.avatarUrl);
             row.itemThumb.setForeground(ContextCompat.getDrawable(requireContext(), R.drawable.bg_thumb_ring));
             if (conversation.item == null || conversation.item.coverUrl == null || conversation.item.coverUrl.isEmpty()) {
                 row.itemThumb.setImageResource(Ui.category("OTHER").illustration);
