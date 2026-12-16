@@ -38,7 +38,7 @@ def check_schema(mysql, database, tables=TABLES):
         for script, table, required in (
                 ("004_profile_recovery_orders.sql", "users",
                  {"avatar_url", "bio", "security_question", "security_answer_hash",
-                  "recovery_fails", "recovery_locked_until"}),
+                  "recovery_fails", "recovery_window_until", "token_version"}),
                 ("004_profile_recovery_orders.sql", "borrows", {"owner_deleted", "borrower_deleted"}),
                 ("003_chat_attachments.sql", "messages", {"type", "attachment_id", "payload"}),
                 ("003_chat_attachments.sql", "chat_files",

@@ -4,7 +4,7 @@ CREATE TABLE users (
     password_hash VARCHAR(100) NOT NULL, nickname VARCHAR(32) NOT NULL, contact VARCHAR(64),
     avatar_url VARCHAR(255), bio VARCHAR(100) NOT NULL DEFAULT '',
     security_question VARCHAR(50), security_answer_hash VARCHAR(100),
-    recovery_fails INT NOT NULL DEFAULT 0, recovery_locked_until DATETIME,
+    recovery_fails INT NOT NULL DEFAULT 0, recovery_window_until DATETIME, token_version INT NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE images (

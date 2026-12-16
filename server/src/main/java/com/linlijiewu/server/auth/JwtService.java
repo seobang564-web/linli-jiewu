@@ -12,6 +12,7 @@ import com.linlijiewu.server.common.BusinessException;
 
 @Service
 public class JwtService {
+    private static final String VERSION = "ver";
     private final SecretKey key;
     private final long expiresIn;
 
@@ -27,18 +28,14 @@ public class JwtService {
         if (expiresIn <= 0) { throw new IllegalStateException("Token 有效期必须大于零"); }
     }
 
-    public String issue(long userId) {
+    public String issue(long userId, int version) {
         Instant now = Instant.now();
-        return Jwts.builder().issuer("linli-jiewu").subject(Long.toString(userId))
+        return Jwts.builder().issuer("linli-jiewu").subject(Long.toString(userId)).claim(VERSION, version)
                 .issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(expiresIn)))
                 .signWith(key).compact();
     }
 
-    public long verify(String token) {
-        return authenticate(token).userId();
-    }
-
-    public record Identity(long userId, Instant expiresAt) { }
+    public record Identity(long userId, Instant expiresAt, int version) { }
 
     public Identity authenticate(String token) {
         try {
@@ -46,7 +43,9 @@ public class JwtService {
                     .build().parseSignedClaims(token).getPayload();
             long id = Long.parseLong(claims.getSubject());
             if (id <= 0 || claims.getExpiration() == null) { throw new IllegalArgumentException(); }
-            return new Identity(id, claims.getExpiration().toInstant());
+            // v0.7 之前签发的 Token 没有版本号，按初始版本 0 处理，升级后不必重新登录
+            Integer version = claims.get(VERSION, Integer.class);
+            return new Identity(id, claims.getExpiration().toInstant(), version == null ? 0 : version);
         } catch (io.jsonwebtoken.JwtException | IllegalArgumentException exception) {
             throw BusinessException.unauthorized();
         }

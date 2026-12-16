@@ -14,8 +14,9 @@ CREATE TABLE users (
     bio            VARCHAR(100) NOT NULL DEFAULT '' COMMENT '个人简介，公开',
     security_question     VARCHAR(50)  NULL COMMENT '密保问题，NULL 表示未设置',
     security_answer_hash  VARCHAR(100) NULL COMMENT '密保答案 BCrypt',
-    recovery_fails        INT          NOT NULL DEFAULT 0 COMMENT '连续答错次数',
-    recovery_locked_until DATETIME     NULL COMMENT '答错过多后的锁定截止时间',
+    recovery_fails        INT          NOT NULL DEFAULT 0 COMMENT '计数窗口内的答错次数',
+    recovery_window_until DATETIME     NULL COMMENT '答错计数的截止时间，过后重新计数',
+    token_version         INT          NOT NULL DEFAULT 0 COMMENT '登录版本，重置密码后加一，旧 Token 失效',
     created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uk_users_username (username)

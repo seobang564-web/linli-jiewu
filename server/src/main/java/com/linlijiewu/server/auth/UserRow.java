@@ -13,5 +13,6 @@ public class UserRow {
     public String securityQuestion;
     public String securityAnswerHash;
     public int recoveryFails;
-    public LocalDateTime recoveryLockedUntil;
+    public LocalDateTime recoveryWindowUntil;
+    public int tokenVersion;
 }

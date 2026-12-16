@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Locale;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -13,16 +14,19 @@ import com.linlijiewu.server.image.ImageService;
 
 @Service
 public class AuthService {
-    private static final int MAX_RECOVERY_FAILS = 5;
-    private static final int RECOVERY_LOCK_MINUTES = 15;
+    /** 单个账号 15 分钟内的答错总上限，不分来源；单个 IP 的上限更低，见 RecoveryLimiter。 */
+    private static final int MAX_ACCOUNT_FAILS = 15;
     private final UserMapper users;
     private final JwtService jwt;
     private final ImageService images;
+    private final RecoveryLimiter limiter;
+    private final ApplicationEventPublisher events;
     private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder();
     private final String dummyHash = passwords.encode("unmatchable-placeholder-password");
 
-    public AuthService(UserMapper users, JwtService jwt, ImageService images) {
-        this.users = users; this.jwt = jwt; this.images = images;
+    public AuthService(UserMapper users, JwtService jwt, ImageService images, RecoveryLimiter limiter,
+                       ApplicationEventPublisher events) {
+        this.users = users; this.jwt = jwt; this.images = images; this.limiter = limiter; this.events = events;
     }
 
     @Transactional
@@ -80,40 +84,51 @@ public class AuthService {
     /** 设置或更换密保要再验证一次当前密码，防止拿到已登录手机的人借此接管账号。 */
     @Transactional
     public AuthModels.Me updateSecurity(long id, AuthModels.Security request) {
+        checkPasswordBytes(request.password());
         UserRow user = users.findById(id);
         if (user == null) { throw BusinessException.unauthorized(); }
         // 不用 401：客户端收到 401 会清除登录态
         if (!passwords.matches(request.password(), user.passwordHash)) { throw BusinessException.badRequest("当前密码不正确"); }
         users.updateSecurity(id, request.question().strip(), passwords.encode(answer(request.answer())));
+        limiter.forget(id);
         return me(id);
     }
 
-    public AuthModels.RecoveryQuestion recoveryQuestion(String username) {
+    public AuthModels.RecoveryQuestion recoveryQuestion(String username, String ip) {
+        limiter.request(ip);
         UserRow user = users.findByUsername(username);
         if (user == null || user.securityQuestion == null) { throw notRecoverable(); }
         return new AuthModels.RecoveryQuestion(user.username, user.securityQuestion);
     }
 
     /**
-     * 密保答对后重置密码并直接登录。答错次数写库并加行锁，并发猜答案也绕不过上限；
+     * 密保答对后重置密码并直接登录，其他设备上的旧登录随即失效。账号行锁下核对并累计答错次数，并发猜答案也绕不过上限；
      * 抛出业务异常时不回滚，否则失败次数会一起被撤销。
      */
     @Transactional(noRollbackFor = BusinessException.class)
-    public AuthModels.Token resetPassword(AuthModels.RecoveryReset request) {
+    public AuthModels.Token resetPassword(AuthModels.RecoveryReset request, String ip) {
+        limiter.request(ip);
         checkPasswordBytes(request.newPassword());
         String answer = answer(request.answer());
         UserRow user = users.lockByUsername(request.username());
         if (user == null || user.securityAnswerHash == null) { throw notRecoverable(); }
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Shanghai")).withNano(0);
-        if (user.recoveryLockedUntil != null && user.recoveryLockedUntil.isAfter(now)) { throw recoveryLocked(); }
+        boolean counting = user.recoveryWindowUntil != null && user.recoveryWindowUntil.isAfter(now);
+        int fails = counting ? user.recoveryFails : 0;
+        if (fails >= MAX_ACCOUNT_FAILS || limiter.locked(ip, user.id)) { throw recoveryLocked(); }
         if (!passwords.matches(answer, user.securityAnswerHash)) {
-            int fails = user.recoveryFails + 1;
-            boolean lock = fails >= MAX_RECOVERY_FAILS;
-            users.recoveryFailed(user.id, lock ? 0 : fails, lock ? now.plusMinutes(RECOVERY_LOCK_MINUTES) : null);
-            if (lock) { throw recoveryLocked(); }
-            throw BusinessException.badRequest("密保答案不正确，还可尝试 " + (MAX_RECOVERY_FAILS - fails) + " 次");
+            fails++;
+            boolean full = fails >= MAX_ACCOUNT_FAILS;
+            users.recoveryFailed(user.id, fails, counting && !full ? user.recoveryWindowUntil
+                    : now.plusMinutes(RecoveryLimiter.WINDOW_MINUTES));
+            int left = Math.min(limiter.fail(ip, user.id), MAX_ACCOUNT_FAILS - fails);
+            if (left <= 0) { throw recoveryLocked(); }
+            throw BusinessException.badRequest("密保答案不正确，还可尝试 " + left + " 次");
         }
         users.resetPassword(user.id, passwords.encode(request.newPassword()));
+        user.tokenVersion++;
+        limiter.forget(user.id);
+        events.publishEvent(new SessionsRevoked(user.id));
         return token(user);
     }
 
@@ -122,7 +137,7 @@ public class AuthService {
     }
 
     private static BusinessException recoveryLocked() {
-        return new BusinessException(429, 42901, "答错次数过多，请 " + RECOVERY_LOCK_MINUTES + " 分钟后再试");
+        return new BusinessException(429, 42901, "答错次数过多，请 " + RecoveryLimiter.WINDOW_MINUTES + " 分钟后再试");
     }
 
     private static void checkPasswordBytes(String password) {
@@ -143,7 +158,7 @@ public class AuthService {
 
     private String trimContact(String contact) { return contact == null ? null : contact.trim(); }
     private AuthModels.Token token(UserRow user) {
-        return new AuthModels.Token(jwt.issue(user.id), jwt.expiresIn(),
+        return new AuthModels.Token(jwt.issue(user.id, user.tokenVersion), jwt.expiresIn(),
                 new AuthModels.PublicUser(user.id, user.username, user.nickname));
     }
 }
