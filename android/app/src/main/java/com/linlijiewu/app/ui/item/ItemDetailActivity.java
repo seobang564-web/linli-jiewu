@@ -23,6 +23,7 @@ import com.linlijiewu.app.databinding.ActivityItemDetailBinding;
 import com.linlijiewu.app.ui.common.*;
 import com.linlijiewu.app.ui.auth.AuthActivity;
 import com.linlijiewu.app.ui.chat.ChatActivity;
+import com.linlijiewu.app.ui.chat.Initials;
 import com.linlijiewu.app.ui.publish.PublishActivity;
 import retrofit2.Call;
 
@@ -81,7 +82,7 @@ public class ItemDetailActivity extends AppCompatActivity {
         binding.pickupAddress.setText(getString(R.string.item_coordinates, item.pickupLat, item.pickupLng));
         binding.miniPinIcon.setImageResource(category.pinIcon);
         String nick = item.owner == null || item.owner.nickname == null ? "" : item.owner.nickname;
-        binding.ownerAvatar.setText(nick.isEmpty() ? "" : nick.substring(0, 1)); binding.ownerName.setText(nick);
+        binding.ownerAvatar.setText(Initials.of(nick)); binding.ownerName.setText(nick);
         binding.ownerMeta.setText(getString(R.string.item_created, item.createdAt == null ? "" : item.createdAt.substring(0, Math.min(10, item.createdAt.length()))));
         binding.navigate.setOnClickListener(v -> MapNavigator.walkTo(this, item.pickupLat, item.pickupLng, item.pickupLabel));
         resolveAddress(item.pickupLat, item.pickupLng);

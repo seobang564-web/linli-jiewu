@@ -10,7 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -60,9 +59,6 @@ public final class Ui {
         return tv;
     }
 
-    public static void comingSoon(Context c) {
-        Toast.makeText(c, R.string.coming_soon, Toast.LENGTH_SHORT).show();
-    }
 
     /** 顶部留出状态栏高度（叠加原有 padding）。 */
     public static void padTop(View view) {

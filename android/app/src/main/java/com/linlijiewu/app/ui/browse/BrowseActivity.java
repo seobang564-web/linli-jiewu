@@ -39,6 +39,9 @@ public class BrowseActivity extends AppCompatActivity {
     private boolean loading;
     private SearchHistoryStore history;
 
+    private static final String EXTRA_KEYWORD = "keyword";
+    /** 带关键词打开（个人中心“搜索历史”点词复用）。 */
+    public static Intent search(Context c, String keyword) { return new Intent(c, BrowseActivity.class).putExtra(EXTRA_KEYWORD, keyword); }
     public static Intent intent(Context c, Category category) { return new Intent(c, BrowseActivity.class).putExtra(EXTRA_CATEGORY, category.name()); }
 
     @Override protected void onCreate(Bundle state) {
@@ -75,6 +78,13 @@ public class BrowseActivity extends AppCompatActivity {
         });
         binding.historyClear.setOnClickListener(v -> { history.clear(Session.userId(this)); renderHistory(); });
         renderSide();
+        String keyword = state == null ? getIntent().getStringExtra(EXTRA_KEYWORD) : null;
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            // 文本监听会按防抖发起搜索；这里同时记一次历史，把这个词顶到最前
+            binding.searchInput.setText(keyword.trim());
+            binding.searchInput.setSelection(binding.searchInput.length());
+            rememberQuery();
+        }
     }
     @Override protected void onResume() { super.onResume(); load(true); renderHistory(); }
 

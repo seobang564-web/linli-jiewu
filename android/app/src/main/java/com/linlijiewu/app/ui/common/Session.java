@@ -38,6 +38,13 @@ public final class Session {
                 .putString("username", data.user.username).putString("nickname", data.user.nickname).apply();
     }
 
+    /** 修改资料成功后同步本地显示的昵称；未登录时不写入。 */
+    public static synchronized void updateNickname(Context c, String nickname) {
+        if (prefs(c).getString("token", null) != null) {
+            prefs(c).edit().putString("nickname", nickname).apply();
+        }
+    }
+
     public static synchronized String token(Context c) {
         SharedPreferences p = prefs(c);
         String token = p.getString("token", null);

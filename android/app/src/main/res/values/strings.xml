@@ -223,9 +223,101 @@
     <string name="profile_pact">邻里公约</string>
     <string name="profile_pact_en">Neighbor pact</string>
     <string name="profile_logout">退出登录</string>
+    <string name="profile_cancel">取消</string>
+    <string name="profile_edit_title">编辑资料</string>
+    <string name="profile_edit_username">用户名（不可修改）</string>
+    <string name="profile_edit_username_value">@%1$s</string>
+    <string name="profile_edit_counter">%1$d/%2$d</string>
+    <string name="profile_edit_nickname">昵称</string>
+    <string name="profile_edit_nickname_hint">邻居们看到的名字</string>
+    <string name="profile_edit_contact">联系方式</string>
+    <string name="profile_edit_contact_hint">如：微信 linli01 或手机号，可留空</string>
+    <string name="profile_edit_contact_note">联系方式仅自己可见；订单被物主接受后，才会在订单中展示给交易对方，方便约定交接。留空保存即清除。</string>
+    <string name="profile_edit_save">保存</string>
+    <string name="profile_edit_saving">正在保存…</string>
+    <string name="profile_edit_loading">正在读取资料…</string>
+    <string name="profile_edit_retry">重新读取</string>
+    <string name="profile_edit_load_failed">读取资料失败：%1$s</string>
+    <string name="profile_edit_saved">资料已保存</string>
+    <string name="profile_edit_nickname_empty">请填写昵称</string>
+    <string name="profile_edit_too_long">最多 %1$d 个字</string>
+    <string name="profile_draft_empty">草稿箱是空的。\n发布物品时点“存草稿”，下次可以从这里继续编辑。</string>
+    <string name="profile_draft_publish">去发布</string>
+    <string name="profile_draft_untitled">（未填写标题）</string>
+    <string name="profile_draft_no_place">未选择</string>
+    <string name="profile_draft_continue">继续编辑</string>
+    <string name="profile_draft_delete">删除草稿</string>
+    <string name="profile_draft_delete_confirm">删除后无法恢复，确定删除这份草稿吗？</string>
+    <string name="profile_history_empty">还没有搜索记录。\n在“找东西”页搜索并确认后，关键词会保存在这里。</string>
+    <string name="profile_history_go">去搜索</string>
+    <string name="profile_history_clear">清空</string>
+    <string name="profile_history_clear_confirm">清空本账户在这台手机上的全部搜索历史？</string>
+    <string name="profile_location_privacy_yes">已同意</string>
+    <string name="profile_location_fine">已允许（精确位置）</string>
+    <string name="profile_location_coarse">已允许（仅大致位置）</string>
+    <string name="profile_location_denied">未允许</string>
+    <string name="profile_location_on">已开启</string>
+    <string name="profile_location_off">已关闭</string>
+    <string name="drafts_category">分类</string>
+    <string name="drafts_place">交接点</string>
+    <string name="drafts_desc">描述</string>
+    <string name="drafts_desc_empty">（未填写描述）</string>
+    <string name="drafts_saved_at">保存于 %1$s</string>
+    <string name="drafts_note">草稿只保存在这台手机上，每个账户一份；发布成功后自动清除。</string>
+    <string name="history_note">在“找东西”页搜索并确认后记录，只保存在这台手机上，每个账户最多 20 条。点关键词可直接再次搜索。</string>
+    <string name="history_clear_all">清空搜索历史</string>
+    <string name="history_remove">删除“%1$s”</string>
+    <string name="location_row_privacy">高德隐私政策</string>
+    <string name="location_row_permission">应用定位权限</string>
+    <string name="location_row_service">系统定位服务</string>
+    <string name="location_privacy_no_short">未同意</string>
+    <string name="location_action_privacy">去同意</string>
+    <string name="location_action_grant">授权</string>
+    <string name="location_action_settings">去设置</string>
+    <string name="location_action_manage">管理</string>
+    <string name="location_action_turn_on">打开</string>
+    <string name="location_summary_ready">三项条件都已满足，发现页可以显示你附近的物品。</string>
+    <string name="location_summary_blocked">发现页需要以下三项都满足才能显示你附近的物品，请处理标红的项目。</string>
+    <string name="location_note">隐私政策需在“发现”页阅读后同意；只允许“大致位置”也能使用，但距离可能偏差几百米。从系统设置返回后本页会自动刷新。</string>
+    <string name="guide_intro">邻里借物帮你把闲置借给附近的邻居，也能随手借到需要的东西。一笔借用大致经过以下几步：</string>
+    <string name="guide_step">%1$d. %2$s</string>
+    <string-array name="guide_titles">
+        <item>找东西</item>
+        <item>等待确认</item>
+        <item>约定交接</item>
+        <item>归还验收</item>
+        <item>逾期</item>
+        <item>借出去</item>
+    </string-array>
+    <string-array name="guide_bodies">
+        <item>在“发现”页查看附近可借的物品，或在“找东西”里按关键词、分类和距离搜索；点进详情提交借用申请，并选好归还时间。</item>
+        <item>物主需在 12 小时内接受或拒绝，超时未处理的申请会被系统自动取消，物品重新变为可借。</item>
+        <item>订单被接受后，双方可在订单中看到对方的联系方式，并通过聊天约定时间地点（可发送图片、位置和文件）。当面交接后由物主点“确认交接”。</item>
+        <item>用完后借用者点“申请归还”；物主验收后点“确认归还”，订单完成。若点“拒绝验收”，订单退回“借用中”，请双方沟通处理。</item>
+        <item>超过约定归还时间的订单会提示“已超过约定归还时间”，系统不会自动结束订单，请尽快联系物主归还。</item>
+        <item>点底部“+”发布物品，填写标题、分类、描述并选择交接点；没写完可以先存草稿，之后在“我的功能 → 草稿箱”继续。</item>
+    </string-array>
+    <string name="pact_intro">邻里借物靠的是彼此信任，请和邻居们一起遵守：</string>
+    <string-array name="pact_titles">
+        <item>如实描述</item>
+        <item>守时守约</item>
+        <item>爱惜物品</item>
+        <item>坦诚协商</item>
+        <item>安全合规</item>
+        <item>尊重隐私</item>
+        <item>友善沟通</item>
+    </string-array>
+    <string-array name="pact_bodies">
+        <item>发布时写清物品的成色、配件和使用注意事项，有瑕疵提前说明。</item>
+        <item>按约定的时间地点交接，有变化尽早在聊天里告诉对方。</item>
+        <item>像对待自己的东西一样使用，按时归还；归还前清洁整理好。</item>
+        <item>如有损坏或丢失，主动告知并与物主协商赔偿或修理。</item>
+        <item>不发布违禁、危险或来路不明的物品，不借出涉及人身安全的器具。</item>
+        <item>对方的联系方式只用于本次借用，不外传、不打扰。</item>
+        <item>文明用语，互相体谅，有分歧先好好商量。</item>
+    </string-array>
     <string name="profile_guest">游客</string>
     <string name="profile_guest_meta">登录后可以发布和借用</string>
-    <string name="coming_soon">这个功能还在开发中</string>
 
     <!-- 无障碍描述 -->
     <string name="cd_back">返回</string>

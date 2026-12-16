@@ -25,6 +25,13 @@ public final class AuthData {
         }
     }
 
+    /** PUT /users/me：nickname 必填；contact 为 null 时清空。 */
+    public static final class Profile {
+        public final String nickname;
+        public final String contact;
+        public Profile(String nickname, String contact) { this.nickname = nickname; this.contact = contact; }
+    }
+
     public static final class Login {
         public final String username;
         public final String password;

@@ -13,6 +13,7 @@ import com.linlijiewu.app.R;
 import com.linlijiewu.app.databinding.FragmentProfileBinding;
 import com.linlijiewu.app.databinding.ItemCategoryBinding;
 import com.linlijiewu.app.ui.auth.AuthActivity;
+import com.linlijiewu.app.ui.chat.Initials;
 import com.linlijiewu.app.ui.bootstrap.MainActivity;
 import com.linlijiewu.app.ui.common.Motion;
 import com.linlijiewu.app.ui.common.Session;
@@ -39,17 +40,17 @@ public class ProfileFragment extends Fragment {
         Ui.padTop(binding.bannerText);
         boolean loggedIn = Session.isLoggedIn(requireContext());
         String nick = loggedIn ? Session.nickname(requireContext()) : getString(R.string.profile_guest);
-        binding.avatar.setText(nick.isEmpty() ? "邻" : nick.substring(0, 1));
+        binding.avatar.setText(nick.isEmpty() ? "邻" : Initials.of(nick));
         binding.nickname.setText(nick);
         binding.meta.setText(loggedIn ? "@" + Session.username(requireContext()) + " · 楠苑" : getString(R.string.profile_guest_meta));
         binding.weekCount.setText(R.string.profile_real_session);
         binding.findItem.setOnClickListener(v -> MyItemsActivity.openId(requireContext()));
-        binding.edit.setOnClickListener(v -> Ui.comingSoon(requireContext()));
+        binding.edit.setOnClickListener(v -> ProfileEditActivity.open(requireContext(), false));
         binding.statIn.setOnClickListener(v -> openOrders(false));
         binding.statOut.setOnClickListener(v -> openOrders(true));
         binding.statItems.setOnClickListener(v -> openMine());
-        binding.guide.setOnClickListener(v -> Ui.comingSoon(requireContext()));
-        binding.pact.setOnClickListener(v -> Ui.comingSoon(requireContext()));
+        binding.guide.setOnClickListener(v -> ArticleActivity.openGuide(requireContext()));
+        binding.pact.setOnClickListener(v -> ArticleActivity.openPact(requireContext()));
         binding.logout.setOnClickListener(v -> {
             Session.logout(requireContext());
             startActivity(new Intent(requireContext(), AuthActivity.class).putExtra("relogin", true)
@@ -84,8 +85,14 @@ public class ProfileFragment extends Fragment {
                     startActivity(new Intent(requireContext(), MainActivity.class));
                 } else if (label == R.string.profile_f_items) {
                     openMine();
-                } else {
-                    Ui.comingSoon(requireContext());
+                } else if (label == R.string.profile_f_draft) {
+                    ProfilePages.open(requireContext(), DraftsActivity.class, true);
+                } else if (label == R.string.profile_f_contact) {
+                    ProfileEditActivity.open(requireContext(), true);
+                } else if (label == R.string.profile_f_history) {
+                    ProfilePages.open(requireContext(), SearchHistoryActivity.class, true);
+                } else if (label == R.string.profile_f_location) {
+                    ProfilePages.open(requireContext(), LocationStatusActivity.class, false);
                 }
             });
             binding.features.addView(cell.getRoot());
@@ -108,7 +115,7 @@ public class ProfileFragment extends Fragment {
         boolean loggedIn = Session.isLoggedIn(requireContext());
         String nick = loggedIn ? Session.nickname(requireContext()) : getString(R.string.profile_guest);
         binding.nickname.setText(nick);
-        binding.avatar.setText(nick.isEmpty() ? "" : nick.substring(0, 1));
+        binding.avatar.setText(nick.isEmpty() ? "" : Initials.of(nick));
         binding.meta.setText(loggedIn ? "@" + Session.username(requireContext()) : getString(R.string.profile_guest_meta));
         binding.statItemsValue.setText("0");
         binding.statInValue.setText(R.string.stats_pending); binding.statOutValue.setText(R.string.stats_pending);

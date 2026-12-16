@@ -35,6 +35,8 @@ public interface LinliApi {
     Call<ApiResponse<AuthData>> login(@Body AuthData.Login request);
     @GET("users/me")
     Call<ApiResponse<AuthData.User>> me();
+    @PUT("users/me")
+    Call<ApiResponse<AuthData.User>> updateMe(@Body AuthData.Profile request);
     @GET("items/{id}")
     Call<ApiResponse<ItemData>> item(@Path("id") long id);
     @POST("items")

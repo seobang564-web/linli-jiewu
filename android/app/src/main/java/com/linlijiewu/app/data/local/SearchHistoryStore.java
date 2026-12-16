@@ -49,6 +49,12 @@ public final class SearchHistoryStore {
         return values;
     }
 
+    /** 删除单个关键词。 */
+    public void remove(long userId, String keyword) {
+        database.getWritableDatabase().delete("search_history", "user_id = ? AND keyword = ?",
+                new String[]{Long.toString(userId), keyword});
+    }
+
     public void clear(long userId) {
         database.getWritableDatabase().delete("search_history", "user_id = ?", new String[]{Long.toString(userId)});
     }
