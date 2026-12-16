@@ -14,11 +14,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.webkit.MimeTypeMap;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.FileProvider;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.linlijiewu.app.R;
 import com.linlijiewu.app.data.local.ChatFileStore;
@@ -230,7 +232,7 @@ final class ChatAttachments {
         Context app = activity.getApplicationContext();
         long userId = Session.userId(activity);
         String fileName = safeFileName(name);
-        String type = mime == null || mime.trim().isEmpty() ? "application/octet-stream" : mime;
+        String type = type(name, mime);
         WeakReference<Activity> page = new WeakReference<>(activity);
         Handler main = new Handler(Looper.getMainLooper());
         Snackbar.make(activity.findViewById(android.R.id.content),
@@ -341,14 +343,31 @@ final class ChatAttachments {
         // 同一个 Snackbar 位置替换掉“正在下载”，不与它叠在一起
         Snackbar bar = Snackbar.make(activity.findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG);
         if (saved != null) {
-            bar.setAction(R.string.chat_file_open, v -> open(activity, saved, mime)).setDuration(6000);
+            bar.setAction(R.string.chat_file_open, v -> open(activity, saved, fileName, mime)).setDuration(6000);
         }
         bar.show();
     }
 
-    static void open(Activity activity, Uri uri, @Nullable String mime) {
+    /** 按文件名后缀决定用什么类型打开，不直接相信发送方填写的 mime；网页、安装包、脚本类先让用户确认。 */
+    static void open(Activity activity, Uri uri, String name, @Nullable String mime) {
+        String type = type(name, mime);
+        if (!FileTypes.risky(name, type)) {
+            view(activity, uri, type);
+            return;
+        }
+        new MaterialAlertDialogBuilder(activity).setTitle(R.string.chat_file_risky_title)
+                .setMessage(activity.getString(R.string.chat_file_risky_message, name))
+                .setNegativeButton(R.string.chat_file_risky_cancel, null)
+                .setPositiveButton(R.string.chat_file_risky_open, (d, w) -> view(activity, uri, type)).show();
+    }
+
+    private static String type(String name, @Nullable String mime) {
+        return FileTypes.resolve(MimeTypeMap.getSingleton().getMimeTypeFromExtension(FileTypes.extension(name)), mime);
+    }
+
+    private static void view(Activity activity, Uri uri, String type) {
         Intent intent = new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, mime == null || mime.trim().isEmpty() ? "application/octet-stream" : mime)
+                .setDataAndType(uri, type)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             activity.startActivity(intent);

@@ -10,6 +10,7 @@ import com.linlijiewu.app.data.remote.ApiCallback;
 import com.linlijiewu.app.data.remote.ApiClient;
 import com.linlijiewu.app.data.remote.AuthData;
 import com.linlijiewu.app.databinding.ActivitySecurityBinding;
+import com.linlijiewu.app.ui.auth.PasswordRules;
 import com.linlijiewu.app.ui.auth.SecurityQuestions;
 import com.linlijiewu.app.ui.common.Session;
 import com.linlijiewu.app.ui.common.Ui;
@@ -64,6 +65,12 @@ public class SecurityActivity extends AppCompatActivity {
         if (missing(binding.question, question, R.string.auth_question_hint)
                 || missing(binding.answer, answer, R.string.auth_answer_hint)
                 || missing(binding.password, password, R.string.security_password_hint)) {
+            return;
+        }
+        int invalid = PasswordRules.password(password);
+        if (invalid != 0) {
+            binding.password.setError(getString(invalid));
+            binding.password.requestFocus();
             return;
         }
         binding.save.setEnabled(false);

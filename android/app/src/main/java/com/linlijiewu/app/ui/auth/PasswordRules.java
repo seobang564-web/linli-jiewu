@@ -4,7 +4,7 @@ import com.linlijiewu.app.R;
 import java.nio.charset.StandardCharsets;
 
 /** 用户名与密码的本地校验，与服务端一致。返回错误文案资源，0 表示通过。 */
-final class PasswordRules {
+public final class PasswordRules {
     private PasswordRules() {
     }
 
@@ -12,7 +12,7 @@ final class PasswordRules {
         return value.matches("[A-Za-z0-9_]{4,20}") ? 0 : R.string.auth_err_username;
     }
 
-    static int password(String value) {
+    public static int password(String value) {
         if (value.length() < 6 || value.length() > 32) {
             return R.string.auth_err_password;
         }

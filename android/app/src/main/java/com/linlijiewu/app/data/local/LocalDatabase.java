@@ -24,7 +24,7 @@ public final class LocalDatabase extends SQLiteOpenHelper {
         return instance;
     }
 
-    private LocalDatabase(Context context) {
+    LocalDatabase(Context context) {
         super(context, NAME, null, VERSION);
         this.filesDir = context.getFilesDir();
     }

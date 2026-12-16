@@ -63,6 +63,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -387,6 +388,15 @@ public class ChatActivity extends AppCompatActivity {
         renderHeader();
     }
 
+    /** 全部未送达消息：等待历史加载后重新上屏的，加上发送队列里的（历史加载期间也可能新发）。 */
+    private List<PendingDraft> unsentDrafts() {
+        Map<String, PendingDraft> waiting = new LinkedHashMap<>();
+        for (PendingDraft item : restoredDrafts) {
+            waiting.put(item.clientMsgId, item);
+        }
+        return outbox.unsent(waiting, (id, draft) -> new PendingDraft(id, draft, failedDrafts.contains(id)));
+    }
+
     private void loadHistory() {
         if (conversationId <= 0) {
             return;
@@ -398,14 +408,9 @@ public class ChatActivity extends AppCompatActivity {
         loadingOlder = false;
         hasOlder = false;
         // 刷新或页面重建前先记下未送达消息（发送中与失败），历史加载完成后重新上屏，避免草稿丢失
-        if (restoredDrafts.isEmpty()) {
-            for (String id : outbox.ids()) {
-                ChatDraft draft = outbox.item(id);
-                if (draft != null) {
-                    restoredDrafts.add(new PendingDraft(id, draft, failedDrafts.contains(id)));
-                }
-            }
-        }
+        List<PendingDraft> unsent = unsentDrafts();
+        restoredDrafts.clear();
+        restoredDrafts.addAll(unsent);
         binding.messages.removeAllViews();
         olderView = null;
         firstDivider = null;
@@ -1005,7 +1010,7 @@ public class ChatActivity extends AppCompatActivity {
                     if (row != null && row.isClickable()) {
                         retry(clientMsgId);
                     } else {
-                        ChatAttachments.open(this, draft.uri, draft.mime);
+                        ChatAttachments.open(this, draft.uri, draft.name, draft.mime);
                     }
                 });
                 return card;
@@ -1125,7 +1130,7 @@ public class ChatActivity extends AppCompatActivity {
                         return;
                     }
                     if (readable) {
-                        ChatAttachments.open(this, local, file.mime);
+                        ChatAttachments.open(this, local, file.name, file.mime);
                         return;
                     }
                     chatFiles.remove(Session.userId(this), file.fileId);
@@ -1418,15 +1423,11 @@ public class ChatActivity extends AppCompatActivity {
 
     /** 把当前未送达（发送中、失败待重试）的消息写入页面状态：旋转屏幕或进程被回收后重建时恢复。 */
     private void writePending(Bundle outState) {
-        List<String> ids = outbox.ids();
         List<Parcelable> items = new ArrayList<>();
-        for (String id : ids) {
-            ChatDraft draft = outbox.item(id);
-            if (draft == null) {
-                continue;
-            }
+        for (PendingDraft pending : unsentDrafts()) {
+            ChatDraft draft = pending.draft;
             Bundle item = new Bundle();
-            item.putString("id", id);
+            item.putString("id", pending.clientMsgId);
             item.putString("kind", draft.kind);
             item.putString("text", draft.text);
             if (draft.uri != null) {
@@ -1438,7 +1439,7 @@ public class ChatActivity extends AppCompatActivity {
             item.putDouble("lat", draft.lat);
             item.putDouble("lng", draft.lng);
             item.putString("uploaded", draft.uploadedId);
-            item.putBoolean("failed", failedDrafts.contains(id));
+            item.putBoolean("failed", pending.failed);
             items.add(item);
         }
         if (!items.isEmpty()) {

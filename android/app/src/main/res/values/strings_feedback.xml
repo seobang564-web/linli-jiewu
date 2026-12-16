@@ -91,6 +91,10 @@
     <!-- 聊天文件 -->
     <string name="chat_file_meta_open">%1$s · 点击打开</string>
     <string name="chat_file_meta_downloading">%1$s · 正在下载…</string>
+    <string name="chat_file_risky_title">确定要打开吗？</string>
+    <string name="chat_file_risky_message">“%1$s”是网页、安装包或脚本类文件，可能包含有害内容。请确认你信任发送的人。</string>
+    <string name="chat_file_risky_cancel">不打开</string>
+    <string name="chat_file_risky_open">仍要打开</string>
     <string name="chat_file_local_missing">本机文件已被移动或删除，重新下载</string>
 
     <!-- 密保与找回 -->

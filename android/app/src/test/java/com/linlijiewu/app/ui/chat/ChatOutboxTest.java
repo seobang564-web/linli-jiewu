@@ -5,6 +5,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 
 /** 发送队列：一次只有一条在途，按输入顺序发送，失败保留原文可重试。 */
@@ -95,5 +99,24 @@ public class ChatOutboxTest {
         assertNull(outbox.next());
         assertFalse(outbox.isPending("b"));
         assertTrue(outbox.add("c", "z"));
+    }
+
+    /** 历史加载期间队列已清空，消息暂存在别处；此时再次重建页面不能丢，期间新发的也要带上。 */
+    @Test
+    public void unsentCoversMessagesWaitingForHistory() {
+        ChatOutbox<String> outbox = new ChatOutbox<String>();
+        outbox.add("a", "第一条");
+        outbox.add("b", "第二条");
+        Map<String, String> waiting = new LinkedHashMap<>();
+        for (int rotation = 0; rotation < 3; rotation++) {
+            List<String> saved = outbox.unsent(waiting, (id, item) -> id + item);
+            assertEquals(Arrays.asList("a第一条", "b第二条"), saved);
+            waiting.clear();
+            saved.forEach(item -> waiting.put(item.substring(0, 1), item));
+            outbox.clear();
+        }
+        outbox.add("c", "加载时新发");
+        outbox.add("b", "重新入队");
+        assertEquals(Arrays.asList("a第一条", "b重新入队", "c加载时新发"), outbox.unsent(waiting, (id, item) -> id + item));
     }
 }

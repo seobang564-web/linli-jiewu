@@ -51,6 +51,8 @@ public class ProfileEditActivity extends AppCompatActivity {
     /** 新选的头像（缓存目录里的文件），保存时才上传。 */
     private File pendingAvatar;
     private boolean removeAvatar;
+    /** 正在后台裁剪的图片。 */
+    private Uri processingAvatar;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ActivityResultLauncher<PickVisualMediaRequest> avatarLauncher = registerForActivityResult(
             new ActivityResultContracts.PickVisualMedia(), this::processAvatar);
@@ -97,8 +99,12 @@ public class ProfileEditActivity extends AppCompatActivity {
             loaded.avatarUrl = state.getString("avatar_url");
             loaded.bio = state.getString("bio");
             removeAvatar = state.getBoolean("remove_avatar");
-            pendingAvatar = state.getString("pending_avatar") == null ? null : new File(state.getString("pending_avatar"));
+            pendingAvatar = existing(state.getString("pending_avatar"));
             ready();
+            if (state.getString("processing_avatar") != null) {
+                // 图片还没处理完就旋转了屏幕，重新处理，不丢用户刚选的头像
+                processAvatar(Uri.parse(state.getString("processing_avatar")));
+            }
             return;
         }
         binding.nicknameInput.setText(Session.nickname(this));
@@ -118,6 +124,7 @@ public class ProfileEditActivity extends AppCompatActivity {
             out.putString("bio", loaded.bio);
             out.putBoolean("remove_avatar", removeAvatar);
             out.putString("pending_avatar", pendingAvatar == null ? null : pendingAvatar.getPath());
+            out.putString("processing_avatar", processingAvatar == null ? null : processingAvatar.toString());
         }
     }
 
@@ -188,6 +195,7 @@ public class ProfileEditActivity extends AppCompatActivity {
         if (uri == null) {
             return;
         }
+        processingAvatar = uri;
         setBusy(true, R.string.recovery_busy);
         File target = new File(getCacheDir(), "avatar-" + System.currentTimeMillis() + ".jpg");
         worker.execute(() -> {
@@ -201,8 +209,10 @@ public class ProfileEditActivity extends AppCompatActivity {
             boolean success = done;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
+                    target.delete();
                     return;
                 }
+                processingAvatar = null;
                 setBusy(false, 0);
                 if (!success) {
                     Toast.makeText(this, R.string.profile_edit_avatar_failed, Toast.LENGTH_LONG).show();
@@ -214,6 +224,12 @@ public class ProfileEditActivity extends AppCompatActivity {
                 renderAvatar();
             });
         });
+    }
+
+    /** 进程被回收后缓存可能已被系统清掉，文件不在就当没选过。 */
+    private static File existing(String path) {
+        File file = path == null ? null : new File(path);
+        return file != null && file.isFile() ? file : null;
     }
 
     /** 取中间的正方形并缩到不超过 512，头像不需要更大。 */
@@ -317,6 +333,9 @@ public class ProfileEditActivity extends AppCompatActivity {
             call.cancel();
         }
         worker.shutdownNow();
+        if (isFinishing()) {
+            clearPending();
+        }
         super.onDestroy();
     }
 }

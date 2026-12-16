@@ -38,8 +38,13 @@ public final class DraftStore {
     private final LocalDatabase database;
 
     public DraftStore(Context context) {
-        this.context = context.getApplicationContext();
-        this.database = LocalDatabase.of(context);
+        this(context.getApplicationContext(), LocalDatabase.of(context));
+    }
+
+    /** 供测试使用独立的库和目录。 */
+    DraftStore(Context context, LocalDatabase database) {
+        this.context = context;
+        this.database = database;
     }
 
     /** 按最近保存时间倒序。 */
@@ -139,6 +144,8 @@ public final class DraftStore {
         draft.category = legacy.getString("category", Category.CAMPING.name());
         draft.pickupLabel = legacy.getString("pickup", null);
         draft.imageId = legacy.getString("image_id", null);
+        String cover = LEGACY_PHOTO_PREFIX + userId + "-0.jpg";
+        draft.photoFile = photo(cover).isFile() ? cover : null;
         try {
             if (legacy.contains("lat") && legacy.contains("lng")) {
                 draft.pickupLat = Double.valueOf(legacy.getString("lat", ""));
@@ -149,7 +156,7 @@ public final class DraftStore {
             draft.pickupLng = null;
         }
         if (!draft.title.trim().isEmpty() || !draft.description.trim().isEmpty()
-                || draft.pickupLabel != null || draft.imageId != null) {
+                || draft.pickupLabel != null || draft.imageId != null || draft.photoFile != null) {
             save(userId, draft);
         }
         legacy.edit().clear().apply();
