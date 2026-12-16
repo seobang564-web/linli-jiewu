@@ -18,6 +18,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.LinliJiewu">
         <activity android:name=".ui.item.MyItemsActivity" android:exported="false" />
+        <activity android:name=".ui.profile.ProfileEditActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.profile.DraftsActivity" android:exported="false" />
+        <activity android:name=".ui.profile.SearchHistoryActivity" android:exported="false" />
+        <activity android:name=".ui.profile.LocationStatusActivity" android:exported="false" />
+        <activity android:name=".ui.profile.ArticleActivity" android:exported="false" />
         <meta-data
             android:name="com.amap.api.v2.apikey"
             android:value="${AMAP_KEY}" />

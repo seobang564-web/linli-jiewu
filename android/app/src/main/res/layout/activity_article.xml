@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 使用须知 / 邻里公约：头图 + 分节卡片 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/background">
+    <include android:id="@+id/top" layout="@layout/view_top_bar" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/sections" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="18dp">
+            <ImageView android:id="@+id/art" android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginBottom="8dp" android:importantForAccessibility="no" android:scaleType="fitCenter" />
+            <TextView android:id="@+id/intro" style="@style/T.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="22dp" android:layout_marginEnd="22dp" android:layout_marginBottom="14dp" android:lineSpacingMultiplier="1.35" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

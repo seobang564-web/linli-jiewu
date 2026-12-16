@@ -22,6 +22,7 @@ import com.linlijiewu.app.databinding.*;
 import com.linlijiewu.app.ui.common.*;
 import com.linlijiewu.app.ui.item.ApplyActivity;
 import com.linlijiewu.app.ui.item.ItemDetailActivity;
+import com.linlijiewu.app.ui.main.HomeActivity;
 import java.util.ArrayList;
 import java.util.List;
 import retrofit2.Call;
@@ -39,6 +40,9 @@ public class BrowseActivity extends AppCompatActivity {
     private boolean loading;
     private SearchHistoryStore history;
 
+    private static final String EXTRA_KEYWORD = "keyword";
+    /** 带关键词打开（个人中心“搜索历史”点词复用）。 */
+    public static Intent search(Context c, String keyword) { return new Intent(c, BrowseActivity.class).putExtra(EXTRA_KEYWORD, keyword); }
     public static Intent intent(Context c, Category category) { return new Intent(c, BrowseActivity.class).putExtra(EXTRA_CATEGORY, category.name()); }
 
     @Override protected void onCreate(Bundle state) {
@@ -49,7 +53,8 @@ public class BrowseActivity extends AppCompatActivity {
         String category = state == null ? getIntent().getStringExtra(EXTRA_CATEGORY) : state.getString(EXTRA_CATEGORY);
         selected = category == null ? null : Ui.category(category);
         radius = state == null ? SearchLocation.radius(this) : state.getInt("radius", 1000);
-        binding.toMap.setOnClickListener(v -> finish());
+        // 从个人中心“搜索历史”进入时，上一页不是发现页，所以明确跳到发现页；系统返回键仍回到来源页
+        binding.toMap.setOnClickListener(v -> startActivity(HomeActivity.intent(this, HomeActivity.TAB_DISCOVER)));
         binding.search.setOnClickListener(v -> { binding.searchInput.requestFocus();
             ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(binding.searchInput, 0); });
         binding.radiusSelector.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
@@ -75,6 +80,13 @@ public class BrowseActivity extends AppCompatActivity {
         });
         binding.historyClear.setOnClickListener(v -> { history.clear(Session.userId(this)); renderHistory(); });
         renderSide();
+        String keyword = state == null ? getIntent().getStringExtra(EXTRA_KEYWORD) : null;
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            // 文本监听会按防抖发起搜索；这里同时记一次历史，把这个词顶到最前
+            binding.searchInput.setText(keyword.trim());
+            binding.searchInput.setSelection(binding.searchInput.length());
+            rememberQuery();
+        }
     }
     @Override protected void onResume() { super.onResume(); load(true); renderHistory(); }
 
