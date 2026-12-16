@@ -22,6 +22,7 @@ import com.linlijiewu.app.databinding.*;
 import com.linlijiewu.app.ui.common.*;
 import com.linlijiewu.app.ui.item.ApplyActivity;
 import com.linlijiewu.app.ui.item.ItemDetailActivity;
+import com.linlijiewu.app.ui.main.HomeActivity;
 import java.util.ArrayList;
 import java.util.List;
 import retrofit2.Call;
@@ -52,7 +53,8 @@ public class BrowseActivity extends AppCompatActivity {
         String category = state == null ? getIntent().getStringExtra(EXTRA_CATEGORY) : state.getString(EXTRA_CATEGORY);
         selected = category == null ? null : Ui.category(category);
         radius = state == null ? SearchLocation.radius(this) : state.getInt("radius", 1000);
-        binding.toMap.setOnClickListener(v -> finish());
+        // 从个人中心“搜索历史”进入时，上一页不是发现页，所以明确跳到发现页；系统返回键仍回到来源页
+        binding.toMap.setOnClickListener(v -> startActivity(HomeActivity.intent(this, HomeActivity.TAB_DISCOVER)));
         binding.search.setOnClickListener(v -> { binding.searchInput.requestFocus();
             ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(binding.searchInput, 0); });
         binding.radiusSelector.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)

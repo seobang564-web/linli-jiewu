@@ -10,6 +10,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import com.linlijiewu.app.R;
 import com.linlijiewu.app.data.remote.ApiCallback;
@@ -28,6 +29,10 @@ public class ProfileEditActivity extends AppCompatActivity {
     private ActivityProfileEditBinding binding;
     private Call<?> call;
     private AuthData.User loaded;
+    private static final String KEY_LOADED = "loaded";
+    private static final String KEY_USERNAME = "loaded_username";
+    private static final String KEY_NICKNAME = "loaded_nickname";
+    private static final String KEY_CONTACT = "loaded_contact";
 
     /** 未登录时转到登录页。 */
     public static void open(Context context, boolean focusContact) {
@@ -51,9 +56,31 @@ public class ProfileEditActivity extends AppCompatActivity {
         counter(binding.nicknameInput, binding.nicknameCounter, ProfileForm.NICKNAME_MAX);
         counter(binding.contactInput, binding.contactCounter, ProfileForm.CONTACT_MAX);
         binding.username.setText(getString(R.string.profile_edit_username_value, Session.username(this)));
-        binding.nicknameInput.setText(Session.nickname(this));
         binding.save.setOnClickListener(v -> save());
+        if (state != null && state.getBoolean(KEY_LOADED)) {
+            // 旋转等重建：服务端基准值从状态里恢复，输入框里未保存的修改由系统恢复，不再重新 GET 覆盖
+            loaded = new AuthData.User();
+            loaded.username = state.getString(KEY_USERNAME);
+            loaded.nickname = state.getString(KEY_NICKNAME);
+            loaded.contact = state.getString(KEY_CONTACT);
+            binding.username.setText(getString(R.string.profile_edit_username_value, loaded.username));
+            binding.state.setVisibility(View.GONE);
+            setBusy(false, 0);
+            return;
+        }
+        binding.nicknameInput.setText(Session.nickname(this));
         load();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        if (loaded != null) {
+            out.putBoolean(KEY_LOADED, true);
+            out.putString(KEY_USERNAME, loaded.username);
+            out.putString(KEY_NICKNAME, loaded.nickname);
+            out.putString(KEY_CONTACT, loaded.contact);
+        }
     }
 
     private void counter(EditText input, TextView counter, int max) {
