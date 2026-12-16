@@ -27,7 +27,7 @@ import retrofit2.Call;
 public class ProfileFragment extends Fragment {
     private FragmentProfileBinding binding;
     private Call<?> activeCall;
-    private Call<?> borrowedCountCall, lentCountCall;
+    private Call<?> borrowedCountCall, lentCountCall, profileCall;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -42,7 +42,7 @@ public class ProfileFragment extends Fragment {
         String nick = loggedIn ? Session.nickname(requireContext()) : getString(R.string.profile_guest);
         binding.avatar.setText(nick.isEmpty() ? "邻" : Initials.of(nick));
         binding.nickname.setText(nick);
-        binding.meta.setText(loggedIn ? "@" + Session.username(requireContext()) + " · 楠苑" : getString(R.string.profile_guest_meta));
+        binding.meta.setText(loggedIn ? "@" + Session.username(requireContext()) : getString(R.string.profile_guest_meta));
         binding.weekCount.setText(R.string.profile_real_session);
         binding.findItem.setOnClickListener(v -> MyItemsActivity.openId(requireContext()));
         binding.edit.setOnClickListener(v -> ProfileEditActivity.open(requireContext(), false));
@@ -122,7 +122,30 @@ public class ProfileFragment extends Fragment {
         if (activeCall != null) { activeCall.cancel(); }
         if (borrowedCountCall != null) { borrowedCountCall.cancel(); }
         if (lentCountCall != null) { lentCountCall.cancel(); }
+        if (profileCall != null) { profileCall.cancel(); }
         if (loggedIn) {
+            // 以服务端最新资料为准：其他设备或接口改了昵称后，回到本页自动同步
+            var profile = ApiClient.authenticated(requireContext()).me(); profileCall = profile;
+            profile.enqueue(new ApiCallback<>(requireActivity(), user -> {
+                if (binding == null || user == null) { return; }
+                String latest = user.nickname == null ? "" : user.nickname.trim();
+                if (!latest.isEmpty()) {
+                    Session.updateNickname(requireContext(), latest);
+                } else {
+                    latest = getString(R.string.profile_guest);
+                }
+                binding.nickname.setText(latest);
+                binding.avatar.setText(Initials.of(latest));
+                if (user.username != null && !user.username.isEmpty()) {
+                    binding.meta.setText("@" + user.username);
+                }
+            }, message -> {
+                if (binding != null && !Session.isLoggedIn(requireContext())) {
+                    binding.nickname.setText(R.string.profile_guest);
+                    binding.avatar.setText("邻");
+                    binding.meta.setText(R.string.profile_guest_meta);
+                }
+            }, () -> { }));
             var borrowed = ApiClient.authenticated(requireContext()).borrows("borrower", null, 1, 1); borrowedCountCall = borrowed;
             borrowed.enqueue(new ApiCallback<>(requireActivity(), data -> { if (binding != null) { binding.statInValue.setText(Long.toString(data.total)); } }, m -> { }, () -> { }));
             var lent = ApiClient.authenticated(requireContext()).borrows("owner", null, 1, 1); lentCountCall = lent;
@@ -165,6 +188,7 @@ public class ProfileFragment extends Fragment {
         if (activeCall != null) { activeCall.cancel(); }
         if (borrowedCountCall != null) { borrowedCountCall.cancel(); }
         if (lentCountCall != null) { lentCountCall.cancel(); }
+        if (profileCall != null) { profileCall.cancel(); }
         binding = null;
         super.onDestroyView();
     }
