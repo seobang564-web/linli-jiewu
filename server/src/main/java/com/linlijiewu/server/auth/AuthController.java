@@ -18,6 +18,15 @@ public class AuthController {
     public ApiResponse<AuthModels.Token> login(@Valid @RequestBody AuthModels.Login body) {
         return ApiResponse.success(auth.login(body));
     }
+    /** 用 POST 查询，用户名不进入 URL 和访问日志。 */
+    @PostMapping("/auth/recovery/question")
+    public ApiResponse<AuthModels.RecoveryQuestion> recoveryQuestion(@Valid @RequestBody AuthModels.RecoveryLookup body) {
+        return ApiResponse.success(auth.recoveryQuestion(body.username()));
+    }
+    @PostMapping("/auth/recovery/reset")
+    public ApiResponse<AuthModels.Token> resetPassword(@Valid @RequestBody AuthModels.RecoveryReset body) {
+        return ApiResponse.success(auth.resetPassword(body));
+    }
     @RequireLogin
     @GetMapping("/users/me")
     public ApiResponse<AuthModels.Me> me(HttpServletRequest request) {
@@ -27,5 +36,10 @@ public class AuthController {
     @PutMapping("/users/me")
     public ApiResponse<AuthModels.Me> update(@Valid @RequestBody AuthModels.Profile body, HttpServletRequest request) {
         return ApiResponse.success(auth.update(AuthContext.require(request), body));
+    }
+    @RequireLogin
+    @PutMapping("/users/me/security")
+    public ApiResponse<AuthModels.Me> updateSecurity(@Valid @RequestBody AuthModels.Security body, HttpServletRequest request) {
+        return ApiResponse.success(auth.updateSecurity(AuthContext.require(request), body));
     }
 }

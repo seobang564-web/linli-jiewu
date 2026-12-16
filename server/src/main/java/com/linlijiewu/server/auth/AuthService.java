@@ -1,32 +1,45 @@
 package com.linlijiewu.server.auth;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Locale;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.linlijiewu.server.common.BusinessException;
+import com.linlijiewu.server.image.ImageService;
 
 @Service
 public class AuthService {
+    private static final int MAX_RECOVERY_FAILS = 5;
+    private static final int RECOVERY_LOCK_MINUTES = 15;
     private final UserMapper users;
     private final JwtService jwt;
+    private final ImageService images;
     private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder();
     private final String dummyHash = passwords.encode("unmatchable-placeholder-password");
 
-    public AuthService(UserMapper users, JwtService jwt) { this.users = users; this.jwt = jwt; }
+    public AuthService(UserMapper users, JwtService jwt, ImageService images) {
+        this.users = users; this.jwt = jwt; this.images = images;
+    }
 
     @Transactional
     public AuthModels.Token register(AuthModels.Register request) {
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw BusinessException.badRequest("密码 UTF-8 长度不能超过 72 字节");
-        }
+        checkPasswordBytes(request.password());
         UserRow user = new UserRow();
         user.username = request.username();
         user.passwordHash = passwords.encode(request.password());
         user.nickname = request.nickname().trim();
         if (user.nickname.isEmpty()) { throw BusinessException.badRequest("昵称不能为空"); }
         user.contact = trimContact(request.contact());
+        boolean hasQuestion = !blank(request.securityQuestion());
+        if (hasQuestion != !blank(request.securityAnswer())) { throw BusinessException.badRequest("密保问题和答案需要同时填写"); }
+        if (hasQuestion) {
+            user.securityQuestion = request.securityQuestion().strip();
+            user.securityAnswerHash = passwords.encode(answer(request.securityAnswer()));
+        }
         try { users.insert(user); }
         catch (DuplicateKeyException exception) {
             throw new BusinessException(409, 40902, "用户名已存在");
@@ -45,7 +58,8 @@ public class AuthService {
     public AuthModels.Me me(long id) {
         UserRow user = users.findById(id);
         if (user == null) { throw BusinessException.unauthorized(); }
-        return new AuthModels.Me(user.id, user.username, user.nickname, user.contact);
+        return new AuthModels.Me(user.id, user.username, user.nickname, user.contact, user.avatarUrl, user.bio,
+                user.securityQuestion);
     }
 
     @Transactional
@@ -55,9 +69,77 @@ public class AuthService {
         user.nickname = request.nickname().trim();
         if (user.nickname.isEmpty()) { throw BusinessException.badRequest("昵称不能为空"); }
         user.contact = trimContact(request.contact());
+        if (request.bio() != null) { user.bio = request.bio().strip(); }
+        if (request.avatarImageId() != null) {
+            user.avatarUrl = request.avatarImageId().isEmpty() ? null : images.resolveOwned(request.avatarImageId(), id);
+        }
         users.update(user);
         return me(id);
     }
+
+    /** 设置或更换密保要再验证一次当前密码，防止拿到已登录手机的人借此接管账号。 */
+    @Transactional
+    public AuthModels.Me updateSecurity(long id, AuthModels.Security request) {
+        UserRow user = users.findById(id);
+        if (user == null) { throw BusinessException.unauthorized(); }
+        // 不用 401：客户端收到 401 会清除登录态
+        if (!passwords.matches(request.password(), user.passwordHash)) { throw BusinessException.badRequest("当前密码不正确"); }
+        users.updateSecurity(id, request.question().strip(), passwords.encode(answer(request.answer())));
+        return me(id);
+    }
+
+    public AuthModels.RecoveryQuestion recoveryQuestion(String username) {
+        UserRow user = users.findByUsername(username);
+        if (user == null || user.securityQuestion == null) { throw notRecoverable(); }
+        return new AuthModels.RecoveryQuestion(user.username, user.securityQuestion);
+    }
+
+    /**
+     * 密保答对后重置密码并直接登录。答错次数写库并加行锁，并发猜答案也绕不过上限；
+     * 抛出业务异常时不回滚，否则失败次数会一起被撤销。
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public AuthModels.Token resetPassword(AuthModels.RecoveryReset request) {
+        checkPasswordBytes(request.newPassword());
+        String answer = answer(request.answer());
+        UserRow user = users.lockByUsername(request.username());
+        if (user == null || user.securityAnswerHash == null) { throw notRecoverable(); }
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Shanghai")).withNano(0);
+        if (user.recoveryLockedUntil != null && user.recoveryLockedUntil.isAfter(now)) { throw recoveryLocked(); }
+        if (!passwords.matches(answer, user.securityAnswerHash)) {
+            int fails = user.recoveryFails + 1;
+            boolean lock = fails >= MAX_RECOVERY_FAILS;
+            users.recoveryFailed(user.id, lock ? 0 : fails, lock ? now.plusMinutes(RECOVERY_LOCK_MINUTES) : null);
+            if (lock) { throw recoveryLocked(); }
+            throw BusinessException.badRequest("密保答案不正确，还可尝试 " + (MAX_RECOVERY_FAILS - fails) + " 次");
+        }
+        users.resetPassword(user.id, passwords.encode(request.newPassword()));
+        return token(user);
+    }
+
+    private static BusinessException notRecoverable() {
+        return new BusinessException(404, 40401, "无法找回：用户名不存在，或该账号没有设置密保问题");
+    }
+
+    private static BusinessException recoveryLocked() {
+        return new BusinessException(429, 42901, "答错次数过多，请 " + RECOVERY_LOCK_MINUTES + " 分钟后再试");
+    }
+
+    private static void checkPasswordBytes(String password) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw BusinessException.badRequest("密码 UTF-8 长度不能超过 72 字节");
+        }
+    }
+
+    /** 答案忽略首尾空格、中间多余空格和英文大小写，避免因输入习惯不同答错。 */
+    private static String answer(String raw) {
+        String value = raw.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        if (value.isEmpty()) { throw BusinessException.badRequest("密保答案不能为空"); }
+        if (value.getBytes(StandardCharsets.UTF_8).length > 72) { throw BusinessException.badRequest("密保答案过长"); }
+        return value;
+    }
+
+    private static boolean blank(String value) { return value == null || value.isBlank(); }
 
     private String trimContact(String contact) { return contact == null ? null : contact.trim(); }
     private AuthModels.Token token(UserRow user) {

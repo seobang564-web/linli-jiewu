@@ -34,14 +34,21 @@ def check_schema(mysql, database, tables=TABLES):
             "messages": ("uk_msg_client", "sender_id,client_msg_id")}
     if "chat_files" in tables:
         keys["chat_files"] = ("uk_chat_files_name", "file_name")
-        for table, required in (("messages", {"type", "attachment_id", "payload"}),
-                                ("chat_files", {"file_id", "owner_id", "file_name", "original_name",
-                                                "mime_type", "size_bytes", "created_at"})):
+        # The current JAR reads every column below, so an unmigrated source must be rejected up front.
+        for script, table, required in (
+                ("004_profile_recovery_orders.sql", "users",
+                 {"avatar_url", "bio", "security_question", "security_answer_hash",
+                  "recovery_fails", "recovery_locked_until"}),
+                ("004_profile_recovery_orders.sql", "borrows", {"owner_deleted", "borrower_deleted"}),
+                ("003_chat_attachments.sql", "messages", {"type", "attachment_id", "payload"}),
+                ("003_chat_attachments.sql", "chat_files",
+                 {"file_id", "owner_id", "file_name", "original_name",
+                  "mime_type", "size_bytes", "created_at"})):
             columns = mysql(f"SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='{database}' "
                             f"AND TABLE_NAME='{table}'")
             missing = required - set(columns.splitlines())
             if missing:
-                raise RuntimeError(f"check 003_chat_attachments.sql: {table} missing " + ", ".join(sorted(missing)))
+                raise RuntimeError(f"check {script}: {table} missing " + ", ".join(sorted(missing)))
     for table, (index, expected) in keys.items():
         actual = mysql("SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS "
                        f"WHERE TABLE_SCHEMA='{database}' AND TABLE_NAME='{table}' AND INDEX_NAME='{index}' AND NON_UNIQUE=0")
