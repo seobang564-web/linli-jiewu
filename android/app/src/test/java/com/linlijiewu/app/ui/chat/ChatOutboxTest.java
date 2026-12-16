@@ -57,6 +57,35 @@ public class ChatOutboxTest {
     }
 
     @Test
+    public void idsKeepsUnsentInOriginalOrder() {
+        ChatOutbox<String> outbox = new ChatOutbox<String>();
+        outbox.add("a", "x");
+        outbox.add("b", "y");
+        outbox.add("c", "z");
+        assertEquals("a", outbox.next());
+        outbox.failed("a");
+        assertEquals("b", outbox.next());
+        outbox.sent("b");
+        assertEquals(java.util.Arrays.asList("a", "c"), outbox.ids());
+        outbox.sent("c");
+        assertEquals(java.util.Collections.singletonList("a"), outbox.ids());
+    }
+
+    @Test
+    public void restoreFailedKeepsDraftWithoutAutoSending() {
+        ChatOutbox<String> outbox = new ChatOutbox<String>();
+        assertTrue(outbox.restoreFailed("a", "失败原文"));
+        assertFalse("重复恢复忽略", outbox.restoreFailed("a", "别的"));
+        assertTrue(outbox.isPending("a"));
+        assertEquals("失败原文", outbox.item("a"));
+        assertNull("恢复的失败消息不自动出队", outbox.next());
+        assertTrue("点击重试后正常排队", outbox.retry("a"));
+        assertEquals("a", outbox.next());
+        outbox.sent("a");
+        assertFalse(outbox.isPending("a"));
+    }
+
+    @Test
     public void clearDropsEverything() {
         ChatOutbox<String> outbox = new ChatOutbox<String>();
         outbox.add("a", "x");
