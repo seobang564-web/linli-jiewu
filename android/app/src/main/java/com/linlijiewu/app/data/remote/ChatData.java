@@ -32,6 +32,8 @@ public final class ChatData {
     public static final class Peer {
         public long id;
         public String nickname;
+        /** v0.7：未设置头像或旧服务端时为 null。 */
+        public String avatarUrl;
     }
 
     public static final class Conversation {

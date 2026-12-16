@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.snackbar.Snackbar;
 import com.linlijiewu.app.R;
@@ -14,6 +15,7 @@ import com.linlijiewu.app.ui.common.Motion;
 import com.linlijiewu.app.ui.common.Session;
 import com.linlijiewu.app.ui.common.Ui;
 import com.linlijiewu.app.ui.main.HomeActivity;
+import com.linlijiewu.app.ui.profile.ArticleActivity;
 import com.linlijiewu.app.BuildConfig;
 import com.linlijiewu.app.data.remote.ApiClient;
 import com.linlijiewu.app.data.remote.ApiCallback;
@@ -26,8 +28,6 @@ import retrofit2.Call;
  * 注册、登录由服务端验证，成功后保存 Token。
  */
 public class AuthActivity extends AppCompatActivity {
-    private static final String USERNAME_PATTERN = "[A-Za-z0-9_]{4,20}";
-
     private ActivityAuthBinding binding;
     private boolean registerMode = true;
     private Call<ApiResponse<AuthData>> activeCall;
@@ -54,8 +54,22 @@ public class AuthActivity extends AppCompatActivity {
             Session.guest(this);
             enterHome(true);
         });
-        setMode(!relogin);
+        binding.agreeText.setOnClickListener(v -> binding.agree.toggle());
+        binding.agreeTerms.setOnClickListener(v -> ArticleActivity.openTerms(this));
+        binding.agreePrivacy.setOnClickListener(v -> ArticleActivity.openPrivacy(this));
+        binding.pickQuestion.setOnClickListener(v -> SecurityQuestions.pick(this, binding.question));
+        binding.forgot.setOnClickListener(v -> RecoveryActivity.open(this, binding.username.getText().toString().trim()));
+        String last = Session.lastUsername(this);
+        if (savedInstanceState == null && !last.isEmpty()) { binding.username.setText(last); }
+        // 这台手机登录过账号时默认进登录页，避免误以为要重新注册
+        setMode(savedInstanceState == null ? !relogin && last.isEmpty() : savedInstanceState.getBoolean("register"));
         Motion.stagger(binding.content, 80);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("register", registerMode);
     }
 
     private void setMode(boolean register) {
@@ -63,6 +77,7 @@ public class AuthActivity extends AppCompatActivity {
         style(binding.tabRegister, register);
         style(binding.tabLogin, !register);
         binding.registerFields.setVisibility(register ? View.VISIBLE : View.GONE);
+        binding.forgot.setVisibility(register ? View.GONE : View.VISIBLE);
         binding.submit.setText(register ? R.string.auth_submit_register : R.string.auth_submit_login);
     }
 
@@ -76,36 +91,42 @@ public class AuthActivity extends AppCompatActivity {
         String username = binding.username.getText().toString().trim();
         String password = binding.password.getText().toString();
         String nickname = binding.nickname.getText().toString().trim();
-        if (!username.matches(USERNAME_PATTERN)) {
-            error(binding.username, R.string.auth_err_username);
+        String question = binding.question.getText().toString().trim();
+        String answer = binding.answer.getText().toString().trim();
+        int usernameError = PasswordRules.username(username);
+        if (usernameError != 0) {
+            error(binding.username, usernameError);
             return;
         }
-        if (password.length() < 6 || password.length() > 32) {
-            error(binding.password, R.string.auth_err_password);
+        int passwordError = PasswordRules.password(password);
+        if (passwordError != 0) {
+            error(binding.password, passwordError);
             return;
         }
         if (registerMode && (nickname.isEmpty() || nickname.length() > 32)) {
             error(binding.nickname, R.string.auth_err_nickname);
             return;
         }
-        if (!binding.agree.isChecked()) {
-            Snackbar.make(binding.getRoot(), R.string.auth_err_agree, Snackbar.LENGTH_SHORT).show();
+        if (registerMode && question.isEmpty() != answer.isEmpty()) {
+            error(question.isEmpty() ? binding.question : binding.answer, R.string.auth_question_pair);
             return;
         }
-        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            error(binding.password, R.string.auth_password_bytes);
+        if (!binding.agree.isChecked()) {
+            Snackbar.make(binding.getRoot(), R.string.auth_err_agree, Snackbar.LENGTH_SHORT).show();
             return;
         }
         setBusy(true);
         loading = new LoadingDialog(this);
         loading.show(registerMode ? R.string.loading_register : R.string.loading_login);
         var api = ApiClient.create(BuildConfig.SERVER_BASE_URL, () -> null);
-        activeCall = registerMode ? api.register(new AuthData.Register(username, password, nickname,
-                binding.contact.getText().toString().trim()))
-                : api.login(new AuthData.Login(username, password));
+        AuthData.Register register = new AuthData.Register(username, password, nickname, binding.contact.getText().toString().trim());
+        if (!question.isEmpty()) {
+            register.securityQuestion = question;
+            register.securityAnswer = answer;
+        }
+        activeCall = registerMode ? api.register(register) : api.login(new AuthData.Login(username, password));
         activeCall.enqueue(new ApiCallback<>(this, data -> {
-            if (data.token == null || data.token.isEmpty() || data.user == null || data.user.id <= 0
-                    || data.expiresIn <= 0 || data.user.username == null || data.user.nickname == null) {
+            if (!valid(data)) {
                 Snackbar.make(binding.getRoot(), R.string.network_response_failed, Snackbar.LENGTH_LONG).show();
                 return;
             }
@@ -117,6 +138,11 @@ public class AuthActivity extends AppCompatActivity {
         }));
     }
 
+    static boolean valid(AuthData data) {
+        return data.token != null && !data.token.isEmpty() && data.expiresIn > 0 && data.user != null
+                && data.user.id > 0 && data.user.username != null && data.user.nickname != null;
+    }
+
     private void setBusy(boolean busy) {
         binding.submit.setEnabled(!busy);
         binding.guest.setEnabled(!busy);
@@ -126,6 +152,10 @@ public class AuthActivity extends AppCompatActivity {
         binding.password.setEnabled(!busy);
         binding.nickname.setEnabled(!busy);
         binding.contact.setEnabled(!busy);
+        binding.question.setEnabled(!busy);
+        binding.answer.setEnabled(!busy);
+        binding.pickQuestion.setEnabled(!busy);
+        binding.forgot.setEnabled(!busy);
     }
 
     @Override

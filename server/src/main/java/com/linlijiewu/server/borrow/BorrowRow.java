@@ -22,4 +22,6 @@ public class BorrowRow {
     public String ownerContact;
     public String borrowerNickname;
     public String borrowerContact;
+    public String ownerAvatarUrl;
+    public String borrowerAvatarUrl;
 }

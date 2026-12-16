@@ -37,8 +37,15 @@
             android:id="@+id/content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="250dp">
+            android:orientation="vertical">
+
+            <!-- 头图在滚动层下面收不到点击，用同高的透明区域代收 -->
+            <View
+                android:id="@+id/heroTap"
+                android:layout_width="match_parent"
+                android:layout_height="250dp"
+                android:contentDescription="@string/image_view_large"
+                android:visibility="invisible" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -90,6 +97,7 @@
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
                     <TextView android:id="@+id/ownerName" style="@style/T.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
                     <TextView android:id="@+id/ownerMeta" style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="12sp" />
+                    <TextView android:id="@+id/ownerBio" style="@style/T.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:layout_marginEnd="8dp" android:ellipsize="end" android:maxLines="3" android:textSize="13sp" android:visibility="gone" />
                 </LinearLayout>
                 <TextView style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_chat" android:textSize="13sp" />
             </LinearLayout>
@@ -110,9 +118,9 @@
 
         <ImageButton android:id="@+id/back" style="@style/CircleBtn" android:contentDescription="@string/cd_back" android:src="@drawable/ic_back" />
         <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/bg_pill_white" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="12dp">
-            <ImageView android:id="@+id/favorite" android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@string/cd_favorite" android:src="@drawable/ic_star" />
-            <View android:layout_width="1dp" android:layout_height="16dp" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:background="@color/line" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/bg_pill_white" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="12dp">
+            <ImageView android:id="@+id/favorite" android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp" android:contentDescription="@string/cd_favorite" android:src="@drawable/ic_star_toggle" />
+            <View android:layout_width="1dp" android:layout_height="16dp" android:layout_marginStart="5dp" android:layout_marginEnd="12dp" android:background="@color/line" />
             <ImageView android:id="@+id/more" android:layout_width="32dp" android:layout_height="32dp" android:padding="7dp" android:contentDescription="@string/cd_more" android:src="@drawable/ic_more" />
         </LinearLayout>
     </LinearLayout>

@@ -45,13 +45,13 @@ def rehearse(port):
         raise AssertionError("pre-003 schema passed the attachment preflight")
     print("PASS 旧版七表结构在启动前被拒绝", flush=True)
     for _ in range(2):
-        for name in ("002_images.sql", "003_chat_attachments.sql"):
+        for name in ("002_images.sql", "003_chat_attachments.sql", "004_profile_recovery_orders.sql"):
             sql((STAGE / name).read_text(encoding="utf-8-sig"))
         check_schema(sql, source)
         if sql("SELECT COUNT(*) FROM linli_jiewu.messages WHERE type='TEXT' AND content='旧版文字' "
                "AND attachment_id IS NULL AND payload IS NULL") != "1":
             raise AssertionError("old message changed during migration")
-    print("PASS 002/003 连续执行两次，旧消息保留并默认为 TEXT", flush=True)
+    print("PASS 002/003/004 连续执行两次，旧消息保留并默认为 TEXT", flush=True)
     result = ROOT / ".artifacts/week5-local-mysql-results.json"
     args = argparse.Namespace(jar=STAGE / "app.jar", source_database=source, output=result)
     expected = ROOT / ".artifacts/linli-week5-validation/expected-jar-sha256.txt"

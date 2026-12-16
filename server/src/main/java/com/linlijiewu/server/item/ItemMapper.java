@@ -11,7 +11,7 @@ public interface ItemMapper {
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(ItemRow item);
-    @Select("SELECT i.*, u.nickname AS owner_nickname FROM items i JOIN users u ON u.id = i.owner_id WHERE i.id = #{id}")
+    @Select("SELECT i.*, u.nickname AS owner_nickname, u.avatar_url AS owner_avatar_url, u.bio AS owner_bio FROM items i JOIN users u ON u.id = i.owner_id WHERE i.id = #{id}")
     ItemRow find(long id);
     @Select("SELECT * FROM items WHERE id = #{id} FOR UPDATE")
     ItemRow lock(long id);
@@ -25,7 +25,7 @@ public interface ItemMapper {
     int offline(long id);
     @Select("""
             <script>
-            SELECT i.*, u.nickname AS owner_nickname FROM items i JOIN users u ON u.id = i.owner_id
+            SELECT i.*, u.nickname AS owner_nickname, u.avatar_url AS owner_avatar_url, u.bio AS owner_bio FROM items i JOIN users u ON u.id = i.owner_id
             WHERE i.owner_id = #{ownerId}
             <if test="statuses != null">AND i.status IN
             <foreach collection="statuses" item="status" open="(" separator="," close=")">#{status}</foreach></if>
@@ -44,7 +44,7 @@ public interface ItemMapper {
 
     @Select("""
             <script>
-            SELECT i.*, u.nickname AS owner_nickname FROM items i JOIN users u ON u.id = i.owner_id
+            SELECT i.*, u.nickname AS owner_nickname, u.avatar_url AS owner_avatar_url, u.bio AS owner_bio FROM items i JOIN users u ON u.id = i.owner_id
             WHERE i.status IN
             <foreach collection="statuses" item="status" open="(" separator="," close=")">#{status}</foreach>
             AND i.pickup_lat BETWEEN #{minLat} AND #{maxLat}

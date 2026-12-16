@@ -16,6 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.linlijiewu.app.BuildConfig;
 import com.linlijiewu.app.R;
+import com.linlijiewu.app.data.local.FavoriteStore;
 import com.linlijiewu.app.data.model.Category;
 import com.linlijiewu.app.data.model.ItemStatus;
 import com.linlijiewu.app.data.remote.*;
@@ -23,7 +24,6 @@ import com.linlijiewu.app.databinding.ActivityItemDetailBinding;
 import com.linlijiewu.app.ui.common.*;
 import com.linlijiewu.app.ui.auth.AuthActivity;
 import com.linlijiewu.app.ui.chat.ChatActivity;
-import com.linlijiewu.app.ui.chat.Initials;
 import com.linlijiewu.app.ui.publish.PublishActivity;
 import retrofit2.Call;
 
@@ -37,6 +37,7 @@ public class ItemDetailActivity extends AppCompatActivity {
     private Call<?> activeCall;
     private Call<?> chatCall;
     private LoadingDialog loading;
+    private FavoriteStore favorites;
 
     public static Intent intent(Context context, long id) {
         return new Intent(context, ItemDetailActivity.class).putExtra(EXTRA_ID, id);
@@ -47,7 +48,8 @@ public class ItemDetailActivity extends AppCompatActivity {
         Ui.padTop(binding.topBar); Ui.padBottom(binding.bottomBar); Ui.back(this, binding.back);
         id = getIntent().getLongExtra(EXTRA_ID, 0);
         binding.more.setOnClickListener(v -> menu());
-        binding.favorite.setOnClickListener(v -> { v.setSelected(!v.isSelected()); Motion.bounce(v); });
+        favorites = new FavoriteStore(this);
+        binding.favorite.setOnClickListener(v -> toggleFavorite());
         binding.contact.setEnabled(false); binding.apply.setEnabled(false);
         binding.scroll.setOnScrollChangeListener((androidx.core.widget.NestedScrollView.OnScrollChangeListener)
                 (v, x, y, ox, oy) -> {
@@ -57,7 +59,7 @@ public class ItemDetailActivity extends AppCompatActivity {
                     }
                 });
     }
-    @Override protected void onResume() { super.onResume(); load(); }
+    @Override protected void onResume() { super.onResume(); renderFavorite(); load(); }
     private void load() {
         if (id <= 0) { error(getString(R.string.item_id_invalid)); return; }
         if (activeCall != null) { activeCall.cancel(); }
@@ -66,13 +68,32 @@ public class ItemDetailActivity extends AppCompatActivity {
         var call = ApiClient.authenticated(this).item(id); activeCall = call;
         call.enqueue(new ApiCallback<>(this, this::render, this::error, loading::dismiss));
     }
+    /** 收藏按账户存在本机，与“我的收藏”页同一份数据。 */
+    private void toggleFavorite() {
+        if (!Session.isLoggedIn(this)) { later(R.string.auth_login_needed); return; }
+        if (item == null) { return; }
+        long userId = Session.userId(this);
+        boolean add = !favorites.contains(userId, item.id);
+        if (add) { favorites.add(userId, item); } else { favorites.remove(userId, item.id); }
+        renderFavorite(); Motion.bounce(binding.favorite);
+        Toast.makeText(this, add ? R.string.favorite_added : R.string.favorite_removed, Toast.LENGTH_SHORT).show();
+    }
+    private void renderFavorite() {
+        boolean on = Session.isLoggedIn(this) && favorites.contains(Session.userId(this), id);
+        binding.favorite.setSelected(on);
+        binding.favorite.setContentDescription(getString(on ? R.string.cd_favorite_on : R.string.cd_favorite));
+    }
     private void render(ItemData value) {
         item = value;
+        if (Session.isLoggedIn(this)) { favorites.refresh(Session.userId(this), item); }
         Category category = Category.valueOf(item.category);
         ItemStatus status = ItemStatus.valueOf(item.status);
         binding.hero.setBackgroundColor(ContextCompat.getColor(this, R.color.tone_olive));
         Glide.with(this).load(FileUrls.resolve(BuildConfig.SERVER_BASE_URL, item.coverUrl))
                 .placeholder(category.illustration).error(category.illustration).into(binding.heroImage);
+        boolean hasCover = item.coverUrl != null && !item.coverUrl.isEmpty();
+        binding.heroTap.setVisibility(hasCover ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
+        binding.heroTap.setOnClickListener(hasCover ? v -> ImageViewerActivity.open(this, FileUrls.resolve(BuildConfig.SERVER_BASE_URL, item.coverUrl)) : null);
         binding.title.setText(item.title); Ui.statusPill(binding.status, status);
         binding.tags.removeAllViews(); binding.tags.addView(Ui.tag(this, getString(category.label)));
         binding.tags.addView(Ui.tag(this, getString(R.string.item_number, item.id)));
@@ -82,7 +103,9 @@ public class ItemDetailActivity extends AppCompatActivity {
         binding.pickupAddress.setText(getString(R.string.item_coordinates, item.pickupLat, item.pickupLng));
         binding.miniPinIcon.setImageResource(category.pinIcon);
         String nick = item.owner == null || item.owner.nickname == null ? "" : item.owner.nickname;
-        binding.ownerAvatar.setText(Initials.of(nick)); binding.ownerName.setText(nick);
+        Avatars.bind(binding.ownerAvatar, nick, item.owner == null ? null : item.owner.avatarUrl); binding.ownerName.setText(nick);
+        String bio = item.owner == null || item.owner.bio == null ? "" : item.owner.bio.trim();
+        binding.ownerBio.setText(bio); binding.ownerBio.setVisibility(bio.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         binding.ownerMeta.setText(getString(R.string.item_created, item.createdAt == null ? "" : item.createdAt.substring(0, Math.min(10, item.createdAt.length()))));
         binding.navigate.setOnClickListener(v -> MapNavigator.walkTo(this, item.pickupLat, item.pickupLng, item.pickupLabel));
         resolveAddress(item.pickupLat, item.pickupLng);
@@ -148,7 +171,8 @@ public class ItemDetailActivity extends AppCompatActivity {
                     value.peer == null ? null : value.peer.nickname,
                     value.item == null ? item.id : value.item.id,
                     value.item == null ? item.title : value.item.title,
-                    value.item == null ? item.coverUrl : value.item.coverUrl, 0));
+                    value.item == null ? item.coverUrl : value.item.coverUrl, 0)
+                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, value.peer == null ? null : value.peer.avatarUrl));
         }, message -> {
             binding.contact.setEnabled(true);
             Toast.makeText(this, getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show();

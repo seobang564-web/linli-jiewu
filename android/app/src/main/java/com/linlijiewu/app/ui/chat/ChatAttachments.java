@@ -1,14 +1,12 @@
 package com.linlijiewu.app.ui.chat;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -16,16 +14,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
-import android.view.ViewGroup;
-import android.widget.ImageView;
+import android.webkit.MimeTypeMap;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.FileProvider;
-import com.bumptech.glide.Glide;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.linlijiewu.app.R;
+import com.linlijiewu.app.data.local.ChatFileStore;
 import com.linlijiewu.app.ui.common.Session;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -46,7 +44,7 @@ import okhttp3.ResponseBody;
 import okio.BufferedSink;
 import okio.Okio;
 
-/** 聊天附件的工具：文件信息、流式上传、应用内带登录凭据的下载、全屏看图。 */
+/** 聊天附件的工具：文件信息、流式上传、应用内带登录凭据的下载、用其他应用打开。 */
 final class ChatAttachments {
     static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
 
@@ -220,18 +218,21 @@ final class ChatAttachments {
     /**
      * 点击文件气泡下载。没有用系统 DownloadManager：它只在“已验证可上网”的网络下才开始下载，
      * 校园局域网或模拟器这类连不上外网的环境会一直排队。改为应用内用 OkHttp 带凭据下载：
+     * 保存位置记入本机库，之后点同一个文件直接打开；finished 在下载结束（无论成败）且页面还在时于主线程回调。
      * Android 10 起经 MediaStore 存到公共“下载”目录（无需存储权限），更早的版本存到应用专属下载目录；完成后提示并可直接打开。
      */
-    static void download(Activity activity, String url, String name, @Nullable String mime) {
+    static void download(Activity activity, String fileId, String url, String name, @Nullable String mime, Runnable finished) {
         String token = Session.token(activity);
         if (token == null || url == null) {
             Toast.makeText(activity, activity.getString(R.string.chat_file_download_failed,
                     activity.getString(R.string.auth_login_needed)), Toast.LENGTH_LONG).show();
+            finished.run();
             return;
         }
         Context app = activity.getApplicationContext();
+        long userId = Session.userId(activity);
         String fileName = safeFileName(name);
-        String type = mime == null || mime.trim().isEmpty() ? "application/octet-stream" : mime;
+        String type = type(name, mime);
         WeakReference<Activity> page = new WeakReference<>(activity);
         Handler main = new Handler(Looper.getMainLooper());
         Snackbar.make(activity.findViewById(android.R.id.content),
@@ -244,6 +245,7 @@ final class ChatAttachments {
                 saved = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                         ? saveToDownloads(app, url, token, fileName, type)
                         : saveToAppFolder(app, url, token, fileName);
+                new ChatFileStore(app).save(userId, fileId, saved);
                 // 重名时系统会改成“名称 (1).txt”，提示里显示真正保存的名字
                 shownName = query(app.getContentResolver(), saved).name;
             } catch (DownloadException exception) {
@@ -254,7 +256,13 @@ final class ChatAttachments {
             Uri result = saved;
             String failure = error;
             String savedName = shownName;
-            main.post(() -> report(app, page.get(), savedName, type, result, failure));
+            main.post(() -> {
+                Activity current = page.get();
+                if (current != null && !current.isFinishing() && !current.isDestroyed()) {
+                    finished.run();
+                }
+                report(app, current, savedName, type, result, failure);
+            });
         });
     }
 
@@ -335,33 +343,48 @@ final class ChatAttachments {
         // 同一个 Snackbar 位置替换掉“正在下载”，不与它叠在一起
         Snackbar bar = Snackbar.make(activity.findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG);
         if (saved != null) {
-            bar.setAction(R.string.chat_file_open, v -> open(activity, saved, mime)).setDuration(6000);
+            bar.setAction(R.string.chat_file_open, v -> open(activity, saved, fileName, mime)).setDuration(6000);
         }
         bar.show();
     }
 
-    private static void open(Activity activity, Uri uri, String mime) {
+    /** 按文件名后缀决定用什么类型打开，不直接相信发送方填写的 mime；网页、安装包、脚本类先让用户确认。 */
+    static void open(Activity activity, Uri uri, String name, @Nullable String mime) {
+        String type = type(name, mime);
+        if (!FileTypes.risky(name, type)) {
+            view(activity, uri, type);
+            return;
+        }
+        new MaterialAlertDialogBuilder(activity).setTitle(R.string.chat_file_risky_title)
+                .setMessage(activity.getString(R.string.chat_file_risky_message, name))
+                .setNegativeButton(R.string.chat_file_risky_cancel, null)
+                .setPositiveButton(R.string.chat_file_risky_open, (d, w) -> view(activity, uri, type)).show();
+    }
+
+    private static String type(String name, @Nullable String mime) {
+        return FileTypes.resolve(MimeTypeMap.getSingleton().getMimeTypeFromExtension(FileTypes.extension(name)), mime);
+    }
+
+    private static void view(Activity activity, Uri uri, String type) {
         Intent intent = new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, mime)
+                .setDataAndType(uri, type)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             activity.startActivity(intent);
         } catch (ActivityNotFoundException exception) {
             Toast.makeText(activity, R.string.chat_file_no_app, Toast.LENGTH_LONG).show();
+        } catch (SecurityException exception) {
+            // 选文件时的临时授权已失效，无法再转交给其他应用
+            Toast.makeText(activity, R.string.chat_file_unreadable, Toast.LENGTH_LONG).show();
         }
     }
 
-    /** 全屏黑底看图，点击任意处关闭。model 可以是网络地址或本地 Uri。 */
-    static void showImage(Activity activity, Object model) {
-        Dialog dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        ImageView image = new ImageView(activity);
-        image.setBackgroundColor(Color.BLACK);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setContentDescription(activity.getString(R.string.chat_image_viewer_close));
-        image.setOnClickListener(v -> dialog.dismiss());
-        dialog.setContentView(image, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        Glide.with(activity).load(model).into(image);
-        dialog.show();
+    /** 记录的本机文件是否还能读取（可能已被用户移动、删除，或读取授权已失效）。会访问文件，放后台线程调用。 */
+    static boolean readable(Context context, Uri uri) {
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            return input != null;
+        } catch (IOException | RuntimeException exception) {
+            return false;
+        }
     }
 }

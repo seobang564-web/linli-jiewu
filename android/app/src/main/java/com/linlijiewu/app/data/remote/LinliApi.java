@@ -1,6 +1,7 @@
 package com.linlijiewu.app.data.remote;
 
 import retrofit2.Call;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
@@ -21,6 +22,12 @@ public interface LinliApi {
     @GET("borrows")
     Call<ApiResponse<BorrowData.Page>> borrows(@Query("role") String role, @Query("status") String status,
             @Query("page") int page, @Query("size") int size);
+    /** v0.7：keyword 匹配标题、交接点、对方昵称或订单号，为 null 时不筛选。 */
+    @GET("borrows")
+    Call<ApiResponse<BorrowData.Page>> searchBorrows(@Query("role") String role, @Query("status") String status,
+            @Query("keyword") String keyword, @Query("page") int page, @Query("size") int size);
+    @DELETE("borrows/{id}")
+    Call<ApiResponse<BorrowData>> deleteBorrow(@Path("id") long id);
     @GET("borrows/{id}")
     Call<ApiResponse<BorrowData>> borrow(@Path("id") long id);
     @GET("borrows/{id}/logs")
@@ -33,6 +40,12 @@ public interface LinliApi {
     Call<ApiResponse<AuthData>> register(@Body AuthData.Register request);
     @POST("auth/login")
     Call<ApiResponse<AuthData>> login(@Body AuthData.Login request);
+    @POST("auth/recovery/question")
+    Call<ApiResponse<AuthData.RecoveryQuestion>> recoveryQuestion(@Body AuthData.RecoveryLookup request);
+    @POST("auth/recovery/reset")
+    Call<ApiResponse<AuthData>> resetPassword(@Body AuthData.RecoveryReset request);
+    @PUT("users/me/security")
+    Call<ApiResponse<AuthData.User>> updateSecurity(@Body AuthData.Security request);
     @GET("users/me")
     Call<ApiResponse<AuthData.User>> me();
     @PUT("users/me")

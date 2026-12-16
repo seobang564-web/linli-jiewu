@@ -54,6 +54,13 @@ if ! mysql --batch --skip-column-names -e \
     echo '聊天附件字段未就绪。请先执行 sudo mysql < 003_chat_attachments.sql（可重复执行，不清空数据）。现有 JAR 未替换。' >&2
     exit 1
 fi
+# v0.7 profile, recovery and order hiding columns (docs/migrations/004_profile_recovery_orders.sql).
+if ! mysql --batch --skip-column-names -e \
+    'SELECT avatar_url, bio, security_question, security_answer_hash, recovery_fails, recovery_window_until, token_version FROM linli_jiewu.users LIMIT 0;
+     SELECT owner_deleted, borrower_deleted FROM linli_jiewu.borrows LIMIT 0' >/dev/null; then
+    echo '资料、密保或订单删除字段未就绪。请先执行 sudo mysql < 004_profile_recovery_orders.sql（可重复执行，不清空数据）。现有 JAR 未替换。' >&2
+    exit 1
+fi
 borrow_key=$(mysql --batch --skip-column-names -e \
     "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS
      WHERE TABLE_SCHEMA = 'linli_jiewu' AND TABLE_NAME = 'borrows' AND INDEX_NAME = 'uk_borrows_request' AND NON_UNIQUE = 0")

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 用户反馈整改：协议、收藏、草稿箱、看图、账号找回、订单搜索删除、头像简介 -->
+<resources>
+    <!-- 协议 -->
+    <string name="auth_agree_prefix">我已阅读并同意</string>
+    <string name="auth_agree_terms">《用户协议》</string>
+    <string name="auth_agree_privacy">《隐私政策》</string>
+    <string name="auth_agree_cd">同意用户协议和隐私政策</string>
+    <string name="terms_title">用户协议</string>
+    <string name="privacy_policy_title">隐私政策</string>
+    <string name="terms_intro">欢迎使用邻里借物。本应用是课程项目，用于邻里之间免费借用闲置物品。注册或继续使用即表示你同意以下内容：</string>
+    <string-array name="terms_titles">
+        <item>一、服务内容</item>
+        <item>二、账号</item>
+        <item>三、发布与借用</item>
+        <item>四、交接与责任</item>
+        <item>五、禁止行为</item>
+        <item>六、服务变更</item>
+    </string-array>
+    <string-array name="terms_bodies">
+        <item>我们提供物品发布、附近搜索、借用申请、订单记录和聊天功能。本应用不参与实际交接，不收取费用，也不提供担保、保险或支付服务。</item>
+        <item>请妥善保管账号和密码，不要转借他人。建议设置密保问题，忘记密码时可凭答案自行重置；没有设置密保的账号无法自助找回。</item>
+        <item>发布者应保证有权出借该物品，并如实填写标题、描述、照片和交接点。借用申请需物主在 12 小时内处理，超时自动取消。</item>
+        <item>请双方当面检查物品状况后再确认交接与归还。借用期间的损坏、丢失或逾期由双方协商解决，订单记录和聊天内容可作为沟通依据。</item>
+        <item>不得发布违禁、危险、来路不明的物品或虚假信息，不得骚扰他人，不得将他人的联系方式用于本次借用以外的用途，不得干扰服务运行。</item>
+        <item>本项目处于课程开发阶段，功能可能调整，服务可能中断或停止。协议内容更新后会在本页展示最新版本。</item>
+    </string-array>
+    <string name="privacy_policy_intro">这里说明邻里借物会处理哪些信息、用在哪里，以及你可以怎样管理：</string>
+    <string-array name="privacy_policy_titles">
+        <item>一、你主动提供的信息</item>
+        <item>二、位置信息</item>
+        <item>三、谁能看到</item>
+        <item>四、保存在哪里</item>
+        <item>五、第三方 SDK</item>
+        <item>六、安全提示</item>
+        <item>七、你的选择</item>
+    </string-array>
+    <string-array name="privacy_policy_bodies">
+        <item>注册和使用时填写的用户名、昵称、头像、简介、联系方式，发布的物品信息与交接点，以及订单和聊天内容（含图片、文件、位置）。密码和密保答案只保存加密后的哈希值，我们无法查看原文。</item>
+        <item>在你同意并授权定位后，用于显示当前位置和附近物品。查询附近物品时会把搜索中心的坐标发给服务器计算距离，不会保存，也不会展示给其他人。发布物品时公开的是你选择的交接点。</item>
+        <item>昵称、头像、简介和你发布的物品对所有人可见。联系方式仅在订单被接受后对交易对方可见。聊天内容和聊天文件仅会话双方可见。图片（头像、物品图、聊天图片）通过随机链接访问，知道链接的人可以打开，请不要上传含敏感信息的图片。</item>
+        <item>账号、物品、订单和聊天保存在项目服务器。草稿、收藏、搜索历史和聊天文件的保存位置只存在你的手机上，卸载应用后清除。</item>
+        <item>地图、定位和地点搜索使用高德开放平台 SDK。你同意地图说明后，它会获取位置、设备和网络信息，具体以高德的隐私政策为准。不同意也可以使用其他功能。</item>
+        <item>项目演示服务器目前使用 HTTP 传输，内容未加密。请不要使用与其他网站相同的密码，也不要在聊天中发送证件、银行卡等敏感信息。</item>
+        <item>你可以随时修改资料、清空联系方式和简介、下架物品、删除草稿与收藏，或在系统设置中关闭定位权限。目前没有自助注销功能，需要删除账号数据时请联系项目开发团队。</item>
+    </string-array>
+
+    <!-- 收藏 -->
+    <string name="profile_f_favorite">我的收藏</string>
+    <string name="favorite_added">已收藏，可在“我的 → 我的收藏”查看</string>
+    <string name="favorite_removed">已取消收藏</string>
+    <string name="favorite_remove_cd">取消收藏“%1$s”</string>
+    <string name="cd_favorite_on">已收藏，点击取消</string>
+    <string name="favorites_empty">还没有收藏。\n在物品详情页点右上角的星号，就会出现在这里。</string>
+    <string name="favorites_go">去找东西</string>
+    <string name="favorites_note">收藏只保存在这台手机上，按账户区分。</string>
+    <string name="favorites_gone">已下架或不存在</string>
+
+    <!-- 个人中心 -->
+    <string name="profile_f_security">账号安全</string>
+    <string name="profile_security_tip">还没有设置密保，忘记密码将无法找回账号。去设置</string>
+    <string name="profile_avatar_cd">头像，点击编辑资料</string>
+
+    <!-- 草稿箱 -->
+    <string name="publish_draft_box">草稿箱 %1$d</string>
+    <string name="publish_draft_opened">正在编辑草稿</string>
+    <string name="publish_draft_blank">还没有填写内容</string>
+    <string name="publish_draft_toast_box">已存入草稿箱</string>
+    <string name="publish_leave_title">要保存为草稿吗？</string>
+    <string name="publish_leave_draft_title">草稿有改动，要保存吗？</string>
+    <string name="publish_leave_message">保存后可在“我的 → 草稿箱”继续编辑。</string>
+    <string name="publish_leave_edit_title">放弃本次修改吗？</string>
+    <string name="publish_leave_edit_message">修改还没有保存，离开后会丢失。</string>
+    <string name="publish_leave_discard">不保存</string>
+    <string name="publish_leave_abandon">放弃修改</string>
+    <string name="publish_leave_stay">继续编辑</string>
+    <string name="drafts_note_multi">草稿只保存在这台手机上，可以存多份，互不覆盖；发布成功后只清除对应的那一份。</string>
+    <string name="drafts_summary">%1$s · %2$s</string>
+    <string name="drafts_no_place">未选交接点</string>
+
+    <!-- 看图 -->
+    <string name="image_view_large">查看大图</string>
+    <string name="image_viewer_cd">大图，双指或双击缩放，单击关闭</string>
+    <string name="image_viewer_save">保存到相册</string>
+    <string name="image_viewer_saving">正在保存…</string>
+    <string name="image_viewer_saved">已保存到相册</string>
+    <string name="image_viewer_save_failed">保存失败：%1$s</string>
+    <string name="image_viewer_permission">需要存储权限才能保存图片</string>
+    <string name="image_viewer_failed">图片加载失败，点击重试</string>
+
+    <!-- 聊天文件 -->
+    <string name="chat_file_meta_open">%1$s · 点击打开</string>
+    <string name="chat_file_meta_downloading">%1$s · 正在下载…</string>
+    <string name="chat_file_risky_title">确定要打开吗？</string>
+    <string name="chat_file_risky_message">“%1$s”是网页、安装包或脚本类文件，可能包含有害内容。请确认你信任发送的人。</string>
+    <string name="chat_file_risky_cancel">不打开</string>
+    <string name="chat_file_risky_open">仍要打开</string>
+    <string name="chat_file_local_missing">本机文件已被移动或删除，重新下载</string>
+
+    <!-- 密保与找回 -->
+    <string name="auth_question">密保问题</string>
+    <string name="auth_question_optional">密保问题（选填，建议设置）</string>
+    <string name="auth_question_hint">可自己填写，或选常用问题</string>
+    <string name="auth_question_pick">选常用问题</string>
+    <string name="auth_answer">密保答案</string>
+    <string name="auth_answer_hint">只有你知道的答案</string>
+    <string name="auth_question_note">忘记密码时凭它找回账号，不设置则无法自助找回</string>
+    <string name="auth_question_pair">问题和答案需要一起填写</string>
+    <string name="auth_forgot">忘记密码？</string>
+    <string-array name="security_questions">
+        <item>小学班主任的姓名是？</item>
+        <item>童年最好朋友的名字是？</item>
+        <item>第一只宠物叫什么？</item>
+        <item>最难忘的旅行目的地是？</item>
+        <item>最喜欢的一本书是？</item>
+    </string-array>
+    <string name="recovery_title">找回账号</string>
+    <string name="recovery_intro">输入用户名，回答注册时或在“账号安全”里设置的密保问题，就可以设置新密码。</string>
+    <string name="recovery_next">下一步</string>
+    <string name="recovery_change_user">换一个用户名</string>
+    <string name="recovery_new_password">新密码</string>
+    <string name="recovery_confirm_password">再输一次新密码</string>
+    <string name="recovery_mismatch">两次输入的密码不一致</string>
+    <string name="recovery_submit">重置密码并登录</string>
+    <string name="recovery_busy">请稍候…</string>
+    <string name="recovery_done">密码已重置，已为你登录</string>
+    <string name="recovery_note">答案不区分英文大小写和首尾空格。连续答错 5 次会锁定 15 分钟。没有设置过密保的账号需要联系项目开发团队处理。</string>
+    <string name="security_state_on">已设置密保：%1$s</string>
+    <string name="security_state_off">还没有设置密保。忘记密码时将无法自助找回账号。</string>
+    <string name="security_state_old">当前服务端版本暂不支持密保，请等服务器更新后再设置。</string>
+    <string name="security_password">当前密码</string>
+    <string name="security_password_hint">用于确认是你本人</string>
+    <string name="security_save">保存密保</string>
+    <string name="security_saved">密保已保存</string>
+    <string name="security_note">答案加密保存，不会显示给任何人。重新保存会替换原来的问题和答案。</string>
+
+    <!-- 资料与联系方式 -->
+    <string name="contact_title">联系方式</string>
+    <string name="contact_intro_title">谁能看到</string>
+    <string name="contact_intro">平时只有你自己可见。只有订单被接受后，交易对方才会在订单里看到，方便约定交接；待处理和已取消的订单不会显示。</string>
+    <string name="contact_note">可以填微信、手机号或 QQ。留空保存就是清除。昵称、头像和简介请在“编辑资料”里修改。</string>
+    <string name="contact_saved">联系方式已保存</string>
+    <string name="contact_cleared">联系方式已清除</string>
+    <string name="profile_edit_bio">个人简介</string>
+    <string name="profile_edit_bio_hint">介绍一下自己，让邻居更放心</string>
+    <string name="profile_edit_avatar">更换头像</string>
+    <string name="profile_edit_avatar_remove">恢复默认头像</string>
+    <string name="profile_edit_public_note">头像、昵称和简介对所有人可见。联系方式在“我的功能 → 联系方式”里单独设置。</string>
+    <string name="profile_edit_old_server">当前服务端版本暂不支持头像和简介，请等服务器更新。</string>
+    <string name="profile_edit_avatar_failed">图片处理失败，请换一张</string>
+    <string name="profile_edit_discard">资料还没有保存，确定离开吗？</string>
+
+    <!-- 订单 -->
+    <string name="orders_peer_owner">物主</string>
+    <string name="orders_peer_borrower">借用人</string>
+    <string name="orders_search_hint">搜物品、对方昵称、交接点或订单号</string>
+    <string name="orders_search_clear">清空搜索</string>
+    <string name="orders_search_empty">没有找到匹配的订单</string>
+    <string name="order_delete">删除订单</string>
+    <string name="orders_delete_short">删除</string>
+    <string name="order_delete_confirm">从你的订单列表中删除？对方的记录和聊天不受影响，删除后无法恢复到列表。</string>
+    <string name="order_deleted">订单已删除</string>
+</resources>

@@ -82,7 +82,7 @@ public class ApplyActivity extends AppCompatActivity {
         if (pending != null) { binding.note.setText(pending.note); binding.note.setEnabled(false); }
         var call = ApiClient.authenticated(this).item(itemId); active = call;
         call.enqueue(new ApiCallback<>(this, item -> {
-            Ui.thumb(binding.thumb, item, 18, 0); binding.itemTitle.setText(item.title);
+            Ui.thumb(binding.thumb, item, 18, 0); Ui.viewLarge(binding.thumb, item.coverUrl); binding.itemTitle.setText(item.title);
             binding.tags.addView(Ui.tag(this, item.pickupLabel));
             boolean available = !item.isMine && "AVAILABLE".equals(item.status);
             binding.submit.setEnabled(available || pending != null);

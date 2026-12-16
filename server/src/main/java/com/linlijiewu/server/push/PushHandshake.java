@@ -12,6 +12,7 @@ import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
 import org.springframework.web.util.UriComponentsBuilder;
 import com.linlijiewu.server.auth.JwtService;
+import com.linlijiewu.server.auth.SessionService;
 import com.linlijiewu.server.common.ApiResponse;
 import com.linlijiewu.server.common.BusinessException;
 
@@ -19,9 +20,9 @@ import com.linlijiewu.server.common.BusinessException;
 public class PushHandshake implements HandshakeInterceptor {
     static final String USER = PushHandshake.class.getName() + ".user";
     static final String EXPIRY = PushHandshake.class.getName() + ".expiry";
-    private final JwtService jwt;
+    private final SessionService sessions;
     private final ObjectMapper json;
-    public PushHandshake(JwtService jwt, ObjectMapper json) { this.jwt = jwt; this.json = json; }
+    public PushHandshake(SessionService sessions, ObjectMapper json) { this.sessions = sessions; this.json = json; }
 
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
@@ -38,7 +39,7 @@ public class PushHandshake implements HandshakeInterceptor {
                 token = tokens.get(0);
             }
             if (token == null || token.isBlank() || token.length() > 8192) { throw BusinessException.unauthorized(); }
-            JwtService.Identity identity = jwt.authenticate(token);
+            JwtService.Identity identity = sessions.authenticate(token);
             attributes.put(USER, identity.userId()); attributes.put(EXPIRY, identity.expiresAt());
             return true;
         } catch (BusinessException | IllegalArgumentException exception) {

@@ -87,6 +87,22 @@ class WebSocketIntegrationTest extends BorrowTestSupport {
     }
     @AfterEach void closeSockets() { sockets.forEach(socket -> socket.ws.abort()); }
 
+    @Test void resettingPasswordDropsOldConnections() throws Exception {
+        String name = "w" + key().replace("-", "").substring(0, 12);
+        var created = data(send("/api/auth/register", Map.of("username", name, "password", "password123", "nickname", "【测试】找回",
+                "securityQuestion", "【测试】问题", "securityAnswer", "王"), null));
+        Account old = new Account(created.path("user").path("id").asLong(), created.path("token").asText());
+        Socket mine = connect(old), other = connect(account());
+        String renewed = data(send("/api/auth/recovery/reset",
+                Map.of("username", name, "answer", "王", "newPassword", "newpass456"), null)).path("token").asText();
+        assertThat(mine.closed.get(5, TimeUnit.SECONDS)).isEqualTo(1008);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> connect(old)).cause().isInstanceOfSatisfying(
+                WebSocketHandshakeException.class, refused -> assertThat(refused.getResponse().statusCode()).isEqualTo(401));
+        connect(renewed, true);
+        other.quiet();
+        assertThat(other.closed).isNotDone();
+    }
+
     private long open(long item, Account borrower) throws Exception {
         return data(send("/api/conversations", Map.of("itemId", item), borrower)).path("id").asLong();
     }

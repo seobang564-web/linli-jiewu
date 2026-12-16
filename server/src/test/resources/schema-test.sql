@@ -2,6 +2,9 @@
 CREATE TABLE users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(20) NOT NULL UNIQUE,
     password_hash VARCHAR(100) NOT NULL, nickname VARCHAR(32) NOT NULL, contact VARCHAR(64),
+    avatar_url VARCHAR(255), bio VARCHAR(100) NOT NULL DEFAULT '',
+    security_question VARCHAR(50), security_answer_hash VARCHAR(100),
+    recovery_fails INT NOT NULL DEFAULT 0, recovery_window_until DATETIME, token_version INT NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE images (
@@ -23,6 +26,7 @@ CREATE TABLE borrows (
     conversation_id BIGINT, status VARCHAR(20) NOT NULL, due_at DATETIME NOT NULL, expires_at DATETIME NOT NULL,
     note VARCHAR(200) NOT NULL DEFAULT '', cancel_type VARCHAR(20), cancel_reason VARCHAR(200),
     request_id VARCHAR(64) NOT NULL, item_snapshot VARCHAR(4096) NOT NULL,
+    owner_deleted TINYINT(1) NOT NULL DEFAULT 0, borrower_deleted TINYINT(1) NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_borrows_request UNIQUE(borrower_id, request_id)
 );

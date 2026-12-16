@@ -15,7 +15,7 @@ public final class BorrowModels {
     public record Action(@Size(max = 200) String reason) { }
     public record Item(long id, String title, String coverUrl, String pickupLabel,
                        double pickupLat, double pickupLng) { }
-    public record Person(long id, String nickname, String contact) { }
+    public record Person(long id, String nickname, String contact, String avatarUrl) { }
     public record Detail(long id, String status, boolean overdue, Item item, Person owner, Person borrower,
                          OffsetDateTime dueAt, OffsetDateTime expiresAt, String note,
                          String cancelType, String cancelReason, Long conversationId,

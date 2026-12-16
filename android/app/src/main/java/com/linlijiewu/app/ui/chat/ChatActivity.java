@@ -33,6 +33,7 @@ import com.google.android.material.shape.ShapeAppearanceModel;
 import com.bumptech.glide.Glide;
 import com.linlijiewu.app.BuildConfig;
 import com.linlijiewu.app.R;
+import com.linlijiewu.app.data.local.ChatFileStore;
 import com.linlijiewu.app.data.model.BorrowStatus;
 import com.linlijiewu.app.data.model.ChatMessage;
 import com.linlijiewu.app.data.model.ItemStatus;
@@ -45,6 +46,8 @@ import com.linlijiewu.app.data.remote.ItemData;
 import com.linlijiewu.app.databinding.ActivityChatBinding;
 import com.linlijiewu.app.databinding.SheetChatAttachBinding;
 import com.linlijiewu.app.ui.auth.AuthActivity;
+import com.linlijiewu.app.ui.common.Avatars;
+import com.linlijiewu.app.ui.common.ImageViewerActivity;
 import com.linlijiewu.app.ui.common.Motion;
 import com.linlijiewu.app.ui.common.Session;
 import com.linlijiewu.app.ui.common.Ui;
@@ -60,6 +63,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -86,6 +90,7 @@ public class ChatActivity extends AppCompatActivity {
     private static final String EXTRA_ITEM = "item_id";
     private static final String EXTRA_ORDER = "order_id";
     private static final String EXTRA_PEER = "peer_name";
+    public static final String EXTRA_PEER_AVATAR = "peer_avatar";
     private static final String EXTRA_TITLE = "item_title";
     private static final String EXTRA_COVER = "item_cover";
     private static final long POLL_INTERVAL_MS = 5000L;
@@ -181,6 +186,10 @@ public class ChatActivity extends AppCompatActivity {
     /** 旋转/重建时随 Bundle 恢复、等待历史加载完成后重新上屏的未送达消息。 */
     private final List<PendingDraft> restoredDrafts = new ArrayList<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** 打开文件前检查是否还在，与图片压缩分开，避免排队等待。 */
+    private final ExecutorService fileChecks = Executors.newSingleThreadExecutor();
+    private final Set<String> downloading = new HashSet<>();
+    private ChatFileStore chatFiles;
     private Uri cameraUri;
     private Call<?> uploadCall;
 
@@ -218,6 +227,7 @@ public class ChatActivity extends AppCompatActivity {
     private long lastMessageId;
     private long oldestMessageId;
     private String peerName = "";
+    private String peerAvatar;
     private String itemTitle = "";
     private String itemCover;
     private String lastMessageAt;
@@ -252,6 +262,7 @@ public class ChatActivity extends AppCompatActivity {
         ChatData.BorrowRef borrow = conversation.latestBorrow;
         return intent(context, conversation.id, peerName, item == null ? 0 : item.id,
                 item == null ? "" : item.title, item == null ? null : item.coverUrl, borrow == null ? 0 : borrow.id)
+                .putExtra(EXTRA_PEER_AVATAR, conversation.peer == null ? null : conversation.peer.avatarUrl)
                 .putExtra(EXTRA_ORDER_STATUS, borrow == null ? null : borrow.status)
                 .putExtra(EXTRA_ITEM_STATUS, item == null ? null : item.status);
     }
@@ -270,6 +281,7 @@ public class ChatActivity extends AppCompatActivity {
             finish();
             return;
         }
+        chatFiles = new ChatFileStore(this);
         EdgeToEdge.enable(this);
         binding = ActivityChatBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -284,6 +296,7 @@ public class ChatActivity extends AppCompatActivity {
         orderStatus = intent.getStringExtra(EXTRA_ORDER_STATUS);
         itemStatus = intent.getStringExtra(EXTRA_ITEM_STATUS);
         peerName = intent.getStringExtra(EXTRA_PEER) == null ? "" : intent.getStringExtra(EXTRA_PEER);
+        peerAvatar = intent.getStringExtra(EXTRA_PEER_AVATAR);
         itemTitle = intent.getStringExtra(EXTRA_TITLE) == null ? "" : intent.getStringExtra(EXTRA_TITLE);
         itemCover = intent.getStringExtra(EXTRA_COVER);
 
@@ -360,6 +373,7 @@ public class ChatActivity extends AppCompatActivity {
         conversationId = value.id;
         if (value.peer != null && value.peer.nickname != null) {
             peerName = value.peer.nickname;
+            peerAvatar = value.peer.avatarUrl;
         }
         if (value.item != null) {
             itemId = value.item.id;
@@ -374,6 +388,15 @@ public class ChatActivity extends AppCompatActivity {
         renderHeader();
     }
 
+    /** 全部未送达消息：等待历史加载后重新上屏的，加上发送队列里的（历史加载期间也可能新发）。 */
+    private List<PendingDraft> unsentDrafts() {
+        Map<String, PendingDraft> waiting = new LinkedHashMap<>();
+        for (PendingDraft item : restoredDrafts) {
+            waiting.put(item.clientMsgId, item);
+        }
+        return outbox.unsent(waiting, (id, draft) -> new PendingDraft(id, draft, failedDrafts.contains(id)));
+    }
+
     private void loadHistory() {
         if (conversationId <= 0) {
             return;
@@ -385,14 +408,9 @@ public class ChatActivity extends AppCompatActivity {
         loadingOlder = false;
         hasOlder = false;
         // 刷新或页面重建前先记下未送达消息（发送中与失败），历史加载完成后重新上屏，避免草稿丢失
-        if (restoredDrafts.isEmpty()) {
-            for (String id : outbox.ids()) {
-                ChatDraft draft = outbox.item(id);
-                if (draft != null) {
-                    restoredDrafts.add(new PendingDraft(id, draft, failedDrafts.contains(id)));
-                }
-            }
-        }
+        List<PendingDraft> unsent = unsentDrafts();
+        restoredDrafts.clear();
+        restoredDrafts.addAll(unsent);
         binding.messages.removeAllViews();
         olderView = null;
         firstDivider = null;
@@ -466,7 +484,7 @@ public class ChatActivity extends AppCompatActivity {
     /** 直接添加一个本方气泡，不生成新的 clientMsgId、不写时间分隔（用于恢复未送达草稿）。 */
     private void showOwnBubble(String clientMsgId, ChatDraft draft, ChatMessage.State state) {
         removeEmpty();
-        binding.messages.addView(bubbleRow(true, draftContent(draft), clientMsgId, state));
+        binding.messages.addView(bubbleRow(true, draftContent(clientMsgId, draft), clientMsgId, state));
     }
 
     /** 顶部翻页入口：有更早消息时可点，翻到头后显示“没有更早的消息了”。 */
@@ -644,7 +662,7 @@ public class ChatActivity extends AppCompatActivity {
             binding.messages.addView(timeView(TimeText.divider(this, now)));
         }
         lastMessageAt = now;
-        binding.messages.addView(bubbleRow(true, draftContent(draft), clientMsgId, ChatMessage.State.SENDING));
+        binding.messages.addView(bubbleRow(true, draftContent(clientMsgId, draft), clientMsgId, ChatMessage.State.SENDING));
         scrollToEnd();
         if (outbox.add(clientMsgId, draft)) {
             pump();
@@ -678,6 +696,7 @@ public class ChatActivity extends AppCompatActivity {
             uploadCall = call;
             call.enqueue(new ApiCallback<ChatData.FileUploaded>(this, (ChatData.FileUploaded value) -> {
                 draft.uploadedId = value.fileId;
+                chatFiles.save(Session.userId(this), value.fileId, draft.uri);
                 deliver(clientMsgId, draft);
             }, error -> fail(clientMsgId, error), () -> { }));
             return;
@@ -940,6 +959,12 @@ public class ChatActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.chat_file_unreadable, Toast.LENGTH_LONG).show();
             return;
         }
+        try {
+            // 长期保留读取授权，重启应用后发送方仍能直接打开原文件
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+            // 个别文件提供方不支持长期授权，授权失效后再按未下载处理
+        }
         queueDraft(ChatDraft.file(uri, info));
     }
 
@@ -960,9 +985,7 @@ public class ChatActivity extends AppCompatActivity {
                     break;
                 case ChatData.FILE:
                     if (attachment.url != null) {
-                        String url = FileUrls.resolve(BuildConfig.SERVER_BASE_URL, attachment.url);
-                        return fileBubble(attachment.name, attachment.size == null ? -1 : attachment.size, mine,
-                                () -> ChatAttachments.download(this, url, attachment.name, attachment.mime));
+                        return remoteFileBubble(attachment, mine);
                     }
                     break;
                 case ChatData.LOCATION:
@@ -977,17 +1000,27 @@ public class ChatActivity extends AppCompatActivity {
         return textBubble(message.content == null ? "" : message.content, mine);
     }
 
-    private View draftContent(ChatDraft draft) {
+    private View draftContent(String clientMsgId, ChatDraft draft) {
         switch (draft.kind) {
             case ChatData.IMAGE: return imageBubble(draft.uri);
-            case ChatData.FILE: return fileBubble(draft.name, draft.size, true, null);
+            case ChatData.FILE:
+                View card = fileBubble(draft.name, ChatAttachments.sizeText(draft.size), true);
+                card.setOnClickListener(v -> {
+                    View row = ownRows.get(clientMsgId);
+                    if (row != null && row.isClickable()) {
+                        retry(clientMsgId);
+                    } else {
+                        ChatAttachments.open(this, draft.uri, draft.name, draft.mime);
+                    }
+                });
+                return card;
             case ChatData.LOCATION: return locationBubble(draft.text, draft.lat, draft.lng, true);
             default: return textBubble(draft.text, true);
         }
     }
 
     /**
-     * 本地先上屏的文件气泡在发送中不可点；服务端确认后换成带下载地址的气泡，本人也能重新下载自己发的文件。
+     * 本地先上屏的文件气泡打开的是本机原文件；服务端确认后换成带下载地址的气泡，原文件被删后仍能重新下载。
      * 图片、位置、文字的本地气泡与服务端一致，无需替换。
      */
     private void confirmContent(String clientMsgId, ChatData.Message message) {
@@ -1065,12 +1098,64 @@ public class ChatActivity extends AppCompatActivity {
         image.setBackgroundResource(R.drawable.bg_thumb_ring);
         image.setContentDescription(getString(R.string.chat_image_cd));
         Glide.with(this).load(model).fitCenter().error(Ui.category("OTHER").illustration).into(image);
-        image.setOnClickListener(v -> ChatAttachments.showImage(this, model));
+        image.setOnClickListener(v -> ImageViewerActivity.open(this, model));
         return image;
     }
 
-    /** 文件气泡：图标 + 文件名 + 大小；已送达的点击下载（双方都可以），本方发送中不可点。 */
-    private View fileBubble(String name, long size, boolean mine, Runnable open) {
+    /**
+     * 已送达的文件：本机已有（自己发出的原文件，或下载过）就直接打开，否则点击下载，下完变成可打开。
+     * 打开前先确认文件还在，被移动或删除时重新下载。
+     */
+    private View remoteFileBubble(ChatData.Attachment file, boolean mine) {
+        String size = ChatAttachments.sizeText(file.size == null ? -1 : file.size);
+        View card = fileBubble(file.name, "", mine);
+        TextView meta = card.findViewById(R.id.chat_file_meta_view);
+        Runnable refresh = () -> meta.setText(getString(downloading.contains(file.fileId) ? R.string.chat_file_meta_downloading
+                : chatFiles.find(Session.userId(this), file.fileId) == null ? R.string.chat_file_meta
+                : R.string.chat_file_meta_open, size));
+        refresh.run();
+        card.setOnClickListener(v -> {
+            if (downloading.contains(file.fileId)) {
+                return;
+            }
+            Uri local = chatFiles.find(Session.userId(this), file.fileId);
+            if (local == null) {
+                download(file, refresh);
+                return;
+            }
+            fileChecks.execute(() -> {
+                boolean readable = ChatAttachments.readable(getApplicationContext(), local);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (readable) {
+                        ChatAttachments.open(this, local, file.name, file.mime);
+                        return;
+                    }
+                    chatFiles.remove(Session.userId(this), file.fileId);
+                    Toast.makeText(this, R.string.chat_file_local_missing, Toast.LENGTH_SHORT).show();
+                    download(file, refresh);
+                });
+            });
+        });
+        return card;
+    }
+
+    private void download(ChatData.Attachment file, Runnable refresh) {
+        if (!downloading.add(file.fileId)) {
+            return;
+        }
+        refresh.run();
+        ChatAttachments.download(this, file.fileId, FileUrls.resolve(BuildConfig.SERVER_BASE_URL, file.url),
+                file.name, file.mime, () -> {
+                    downloading.remove(file.fileId);
+                    refresh.run();
+                });
+    }
+
+    /** 文件气泡外观：图标 + 文件名 + 说明（大小与可执行的操作），点击行为由调用方设置。 */
+    private View fileBubble(String name, String note, boolean mine) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -1100,18 +1185,14 @@ public class ChatActivity extends AppCompatActivity {
         title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         title.setTextColor(color);
         TextView meta = new TextView(this, null, 0, R.style.T_Sub);
-        String sizeText = ChatAttachments.sizeText(size);
-        meta.setText(open == null ? getString(R.string.chat_file_meta_mine, sizeText)
-                : getString(R.string.chat_file_meta, sizeText));
+        meta.setId(R.id.chat_file_meta_view);
+        meta.setText(note);
         meta.setTextSize(11.5f);
         meta.setTextColor(color);
         meta.setAlpha(0.8f);
         texts.addView(title);
         texts.addView(meta);
         card.addView(texts, textParams);
-        if (open != null) {
-            card.setOnClickListener(v -> open.run());
-        }
         return card;
     }
 
@@ -1159,11 +1240,11 @@ public class ChatActivity extends AppCompatActivity {
 
     private TextView avatarView() {
         TextView avatar = new TextView(this, null, 0, R.style.Avatar);
-        avatar.setText(Initials.of(peerName));
         avatar.setTextSize(13);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32));
         params.setMarginEnd(Ui.dp(this, 8));
         avatar.setLayoutParams(params);
+        Avatars.bind(avatar, peerName, peerAvatar);
         return avatar;
     }
 
@@ -1342,15 +1423,11 @@ public class ChatActivity extends AppCompatActivity {
 
     /** 把当前未送达（发送中、失败待重试）的消息写入页面状态：旋转屏幕或进程被回收后重建时恢复。 */
     private void writePending(Bundle outState) {
-        List<String> ids = outbox.ids();
         List<Parcelable> items = new ArrayList<>();
-        for (String id : ids) {
-            ChatDraft draft = outbox.item(id);
-            if (draft == null) {
-                continue;
-            }
+        for (PendingDraft pending : unsentDrafts()) {
+            ChatDraft draft = pending.draft;
             Bundle item = new Bundle();
-            item.putString("id", id);
+            item.putString("id", pending.clientMsgId);
             item.putString("kind", draft.kind);
             item.putString("text", draft.text);
             if (draft.uri != null) {
@@ -1362,7 +1439,7 @@ public class ChatActivity extends AppCompatActivity {
             item.putDouble("lat", draft.lat);
             item.putDouble("lng", draft.lng);
             item.putString("uploaded", draft.uploadedId);
-            item.putBoolean("failed", failedDrafts.contains(id));
+            item.putBoolean("failed", pending.failed);
             items.add(item);
         }
         if (!items.isEmpty()) {
@@ -1414,6 +1491,7 @@ public class ChatActivity extends AppCompatActivity {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         worker.shutdownNow();
+        fileChecks.shutdownNow();
         if (breathing != null) {
             breathing.cancel();
         }
