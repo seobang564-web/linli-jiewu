@@ -16,7 +16,7 @@ public final class ItemModels {
             @NotNull @DecimalMin("-90") @DecimalMax("90") Double pickupLat,
             @NotNull @DecimalMin("-180") @DecimalMax("180") Double pickupLng,
             @NotBlank @Size(max = 100) String pickupLabel) { }
-    public record Owner(long id, String nickname, String avatarUrl, String bio) { }
+    public record Owner(long id, String nickname) { }
     public record Detail(long id, String title, String category, String coverUrl,
                          String status, Integer distanceM, String pickupLabel, double pickupLat,
                          double pickupLng, String description, Owner owner,

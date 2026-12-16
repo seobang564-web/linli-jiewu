@@ -17,8 +17,7 @@ public final class ItemData {
     public String createdAt;
     public boolean isMine;
 
-    /** avatarUrl、bio 为 v0.7 新增，旧服务端为 null。 */
-    public static final class Owner { public long id; public String nickname; public String avatarUrl; public String bio; }
+    public static final class Owner { public long id; public String nickname; }
     public static final class Page { public long total; public int page; public int size; public List<ItemData> list; }
     public static final class Uploaded { public String imageId; public String url; }
     public static final class Write {

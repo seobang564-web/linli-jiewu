@@ -128,17 +128,6 @@ public class BorrowTransactions {
         return queries.detail(id, actor);
     }
 
-    /** 从本人列表删除已结束的订单；对方列表、订单记录与聊天不受影响，重复删除结果相同。 */
-    @Transactional
-    public BorrowModels.Detail hide(long id, long actor) {
-        BorrowRow row = BorrowQueries.requireParty(borrows.lock(id), actor);
-        if (!"COMPLETED".equals(row.status) && !"CANCELLED".equals(row.status)) {
-            throw BusinessException.conflict("进行中的订单不能删除");
-        }
-        borrows.hide(id, row.ownerId == actor);
-        return queries.detail(id, actor);
-    }
-
     private static void requireRole(boolean allowed) {
         if (!allowed) { throw BusinessException.forbidden(); }
     }

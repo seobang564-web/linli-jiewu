@@ -96,15 +96,6 @@ public final class Ui {
                 .placeholder(category.illustration).error(category.illustration).into(view);
     }
 
-    /** 缩略图点击看大图；没有封面（显示的是分类插画）时不可点。 */
-    public static void viewLarge(ImageView view, String coverUrl) {
-        String url = com.linlijiewu.app.data.remote.FileUrls.resolve(com.linlijiewu.app.BuildConfig.SERVER_BASE_URL, coverUrl);
-        view.setOnClickListener(url == null ? null : v -> ImageViewerActivity.open(v.getContext(), url));
-        view.setClickable(url != null);
-        view.setContentDescription(url == null ? null : view.getContext().getString(R.string.image_view_large));
-        view.setImportantForAccessibility(url == null ? View.IMPORTANT_FOR_ACCESSIBILITY_NO : View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-    }
-
     public static com.linlijiewu.app.data.model.Category category(String value) {
         try { return com.linlijiewu.app.data.model.Category.valueOf(value); }
         catch (IllegalArgumentException | NullPointerException exception) { return com.linlijiewu.app.data.model.Category.OTHER; }

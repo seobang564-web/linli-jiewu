@@ -142,7 +142,7 @@ public class OrderDetailActivity extends AppCompatActivity {
                 : peer.contact == null || peer.contact.isEmpty() ? getString(R.string.order_contact_empty) : peer.contact);
         binding.copyContact.setEnabled(visible && peer.contact != null && !peer.contact.isEmpty());
         binding.copyContact.setAlpha(binding.copyContact.isEnabled() ? 1f : 0.35f);
-        Ui.thumb(binding.thumb, order.item, 14, 0); Ui.viewLarge(binding.thumb, order.item.coverUrl); binding.itemTitle.setText(order.item.title); binding.snapshot.setText(R.string.order_snapshot_real);
+        Ui.thumb(binding.thumb, order.item, 14, 0); binding.itemTitle.setText(order.item.title); binding.snapshot.setText(R.string.order_snapshot_real);
         binding.infoRows.removeAllViews(); addInfo(R.string.order_due, Ui.date(order.dueAt));
         addInfo(R.string.order_created, Ui.date(order.createdAt)); addInfo(R.string.order_note, order.note);
         addInfo(R.string.order_no, Long.toString(order.id));
@@ -162,8 +162,7 @@ public class OrderDetailActivity extends AppCompatActivity {
             binding.contactOwner.setVisibility(View.VISIBLE);
             binding.contactOwner.setOnClickListener(v -> startActivity(ChatActivity.intent(this,
                     order.conversationId, peer == null ? null : peer.nickname, itemId, itemTitle, cover, order.id)
-                    .putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status)
-                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl)));
+                    .putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status)));
             return;
         }
         if (owner || itemId <= 0) {
@@ -178,8 +177,7 @@ public class OrderDetailActivity extends AppCompatActivity {
                 binding.contactOwner.setEnabled(true);
                 startActivity(ChatActivity.intent(this, value.id,
                         value.peer == null ? (peer == null ? null : peer.nickname) : value.peer.nickname,
-                        itemId, itemTitle, cover, order.id).putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status)
-                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl));
+                        itemId, itemTitle, cover, order.id).putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status));
             }, message -> {
                 binding.contactOwner.setEnabled(true);
                 Toast.makeText(this, getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show();
@@ -191,11 +189,6 @@ public class OrderDetailActivity extends AppCompatActivity {
         for (String action : BorrowActions.forUser(order, Session.userId(this))) {
             MaterialButton button = new MaterialButton(this); button.setText(Ui.borrowActionLabel(action));
             button.setEnabled(!changing); button.setOnClickListener(v -> confirm(action)); binding.stateActions.addView(button);
-        }
-        if (!BorrowStatus.valueOf(order.status).isActive()) {
-            MaterialButton button = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            button.setText(R.string.order_delete); button.setEnabled(!changing);
-            button.setOnClickListener(v -> confirmDelete()); binding.stateActions.addView(button);
         }
     }
     private void confirm(String action) {
@@ -209,17 +202,6 @@ public class OrderDetailActivity extends AppCompatActivity {
         boolean needsReason = "cancel".equals(action) || "reject".equals(action) || "deny-return".equals(action);
         if (needsReason) { dialog.setView(reason); }
         dialog.setPositiveButton(android.R.string.ok, (d, w) -> change(action, needsReason ? reason.getText().toString() : null)).show();
-    }
-    private void confirmDelete() {
-        new MaterialAlertDialogBuilder(this).setTitle(R.string.order_delete).setMessage(R.string.order_delete_confirm)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.orders_delete_short, (d, w) -> {
-                    if (changing) { return; } changing = true; renderActions();
-                    var call = ApiClient.authenticated(this).deleteBorrow(id); actionCall = call;
-                    call.enqueue(new ApiCallback<>(this, value -> {
-                        Toast.makeText(this, R.string.order_deleted, Toast.LENGTH_SHORT).show(); finish();
-                    }, message -> { error(message); renderActions(); }, () -> { changing = false; }));
-                }).show();
     }
     private void change(String action, String reason) {
         if (changing) { return; } changing = true; renderActions();

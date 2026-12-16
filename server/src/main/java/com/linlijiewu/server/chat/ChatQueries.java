@@ -58,8 +58,7 @@ public class ChatQueries {
     static ChatModels.Conversation view(ConversationRow row, long actor) {
         boolean owner = row.ownerId == actor;
         return new ChatModels.Conversation(row.id, new ChatModels.Item(row.itemId, row.itemTitle, row.imageUrl, row.itemStatus),
-                new ChatModels.Peer(owner ? row.borrowerId : row.ownerId, owner ? row.borrowerNickname : row.ownerNickname,
-                        owner ? row.borrowerAvatarUrl : row.ownerAvatarUrl),
+                new ChatModels.Peer(owner ? row.borrowerId : row.ownerId, owner ? row.borrowerNickname : row.ownerNickname),
                 row.lastMessage, offset(row.lastMessageAt), owner ? row.ownerUnread : row.borrowerUnread,
                 row.latestBorrowId == null ? null : new ChatModels.BorrowRef(row.latestBorrowId, row.latestBorrowStatus));
     }

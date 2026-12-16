@@ -101,7 +101,7 @@ linli-jiewu/
 macOS / Linux 也可直接在 `android/` 下运行 `./gradlew assembleDebug`。
 
 - APK：`android/app/build/outputs/apk/debug/app-debug.apk`
-- 服务端构建产物为 `server/target/app.jar`。运行 `.\scripts\Package-Server.ps1 -Week 5`，再运行 `.\scripts\Package-Week4Validation.ps1 -Week 5` 生成同批次部署包和验收包。旧环境先备份、依次执行 `002_images.sql`、`003_chat_attachments.sql` 和 `004_profile_recovery_orders.sql`，再更新服务。详见[部署说明](docs/部署说明.md)。
+- 服务端构建产物为 `server/target/app.jar`。运行 `.\scripts\Package-Server.ps1 -Week 5`，再运行 `.\scripts\Package-Week4Validation.ps1 -Week 5` 生成同批次部署包和验收包。旧环境先备份、依次执行 `002_images.sql` 和 `003_chat_attachments.sql`，再更新服务。详见[部署说明](docs/部署说明.md)。
 
 本地联调可运行 `scripts/Start-Week2-Smoke.ps1`，使用 H2 测试库和 18080 端口。第五周服务端的本地及云端验收结果见[第五周记录](docs/周记录/第5周.md)。
 

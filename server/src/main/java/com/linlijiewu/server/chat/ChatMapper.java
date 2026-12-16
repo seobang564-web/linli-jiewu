@@ -9,7 +9,6 @@ public interface ChatMapper {
     String DETAIL = """
             SELECT c.*, i.title AS item_title, i.image_url, i.status AS item_status,
               o.nickname AS owner_nickname, b.nickname AS borrower_nickname,
-              o.avatar_url AS owner_avatar_url, b.avatar_url AS borrower_avatar_url,
               lb.id AS latest_borrow_id, lb.status AS latest_borrow_status
             FROM conversations c JOIN items i ON i.id=c.item_id
             JOIN users o ON o.id=c.owner_id JOIN users b ON b.id=c.borrower_id

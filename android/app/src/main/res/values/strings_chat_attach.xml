@@ -14,6 +14,7 @@
     <string name="chat_file_too_large">文件不能超过 10 MB</string>
     <string name="chat_file_unreadable">无法读取这个文件</string>
     <string name="chat_file_meta">%1$s · 点击下载</string>
+    <string name="chat_file_meta_mine">%1$s</string>
     <string name="chat_file_download_started">正在下载「%1$s」…</string>
     <string name="chat_file_saved">已保存到“下载”：%1$s</string>
     <string name="chat_file_saved_app">已保存到本应用的下载目录：%1$s</string>
@@ -24,6 +25,7 @@
     <string name="chat_file_download_failed">无法下载：%1$s</string>
     <string name="chat_location_hint">点击查看步行路线</string>
     <string name="chat_image_cd">聊天图片，点击查看大图</string>
+    <string name="chat_image_viewer_close">点击任意处关闭</string>
     <string name="pickup_title_share">发送位置</string>
     <string name="pickup_confirm_share">发送这个位置</string>
     <string name="pickup_share_default">我的位置</string>

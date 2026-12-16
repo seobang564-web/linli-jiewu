@@ -9,8 +9,8 @@ import com.linlijiewu.server.common.BusinessException;
 
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
-    private final SessionService sessions;
-    public AuthInterceptor(SessionService sessions) { this.sessions = sessions; }
+    private final JwtService jwt;
+    public AuthInterceptor(JwtService jwt) { this.jwt = jwt; }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -19,7 +19,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             if (!header.startsWith("Bearer ") || header.length() <= 7) {
                 throw BusinessException.unauthorized();
             }
-            request.setAttribute(AuthContext.USER_ID, sessions.authenticate(header.substring(7)).userId());
+            request.setAttribute(AuthContext.USER_ID, jwt.verify(header.substring(7)));
         }
         if (handler instanceof HandlerMethod method
                 && (method.hasMethodAnnotation(RequireLogin.class)

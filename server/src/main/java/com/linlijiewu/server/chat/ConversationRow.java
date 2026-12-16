@@ -19,6 +19,4 @@ public class ConversationRow {
     public String latestBorrowStatus;
     public String ownerNickname;
     public String borrowerNickname;
-    public String ownerAvatarUrl;
-    public String borrowerAvatarUrl;
 }

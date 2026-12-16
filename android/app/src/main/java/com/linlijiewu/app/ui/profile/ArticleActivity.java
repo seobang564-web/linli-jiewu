@@ -12,21 +12,18 @@ import com.linlijiewu.app.R;
 import com.linlijiewu.app.databinding.ActivityArticleBinding;
 import com.linlijiewu.app.ui.common.Ui;
 
-/** 使用须知、邻里公约、用户协议、隐私政策四个说明页：头图 + 导语 + 分节卡片，正文来自字符串数组资源。 */
+/** 使用须知、邻里公约两个说明页：头图 + 导语 + 分节卡片，正文来自字符串数组资源。 */
 public class ArticleActivity extends AppCompatActivity {
     private static final String EXTRA_KIND = "kind";
     private static final String KIND_GUIDE = "guide";
     private static final String KIND_PACT = "pact";
-    private static final String KIND_TERMS = "terms";
-    private static final String KIND_PRIVACY = "privacy";
 
-    public static void openGuide(Context context) { open(context, KIND_GUIDE); }
-    public static void openPact(Context context) { open(context, KIND_PACT); }
-    public static void openTerms(Context context) { open(context, KIND_TERMS); }
-    public static void openPrivacy(Context context) { open(context, KIND_PRIVACY); }
+    public static void openGuide(Context context) {
+        context.startActivity(new Intent(context, ArticleActivity.class).putExtra(EXTRA_KIND, KIND_GUIDE));
+    }
 
-    private static void open(Context context, String kind) {
-        context.startActivity(new Intent(context, ArticleActivity.class).putExtra(EXTRA_KIND, kind));
+    public static void openPact(Context context) {
+        context.startActivity(new Intent(context, ArticleActivity.class).putExtra(EXTRA_KIND, KIND_PACT));
     }
 
     @Override
@@ -38,33 +35,16 @@ public class ArticleActivity extends AppCompatActivity {
         Ui.padTop(binding.top.topBarRoot);
         Ui.padBottom(binding.getRoot());
         Ui.back(this, binding.top.back);
-        String kind = getIntent().getStringExtra(EXTRA_KIND);
-        switch (kind == null ? KIND_GUIDE : kind) {
-            case KIND_PACT:
-                show(binding, R.string.profile_pact, R.drawable.ill_pact, R.string.pact_intro, R.array.pact_titles, R.array.pact_bodies);
-                break;
-            case KIND_TERMS:
-                show(binding, R.string.terms_title, R.drawable.ill_pact, R.string.terms_intro, R.array.terms_titles, R.array.terms_bodies);
-                break;
-            case KIND_PRIVACY:
-                show(binding, R.string.privacy_policy_title, R.drawable.ill_pact, R.string.privacy_policy_intro,
-                        R.array.privacy_policy_titles, R.array.privacy_policy_bodies);
-                break;
-            default:
-                show(binding, R.string.profile_guide, R.drawable.ill_guide, R.string.guide_intro, R.array.guide_titles, R.array.guide_bodies);
-        }
-    }
-
-    private void show(ActivityArticleBinding binding, int title, int art, int intro, int titleArray, int bodyArray) {
-        binding.top.title.setText(title);
-        binding.art.setImageResource(art);
-        binding.intro.setText(intro);
+        boolean pact = KIND_PACT.equals(getIntent().getStringExtra(EXTRA_KIND));
+        binding.top.title.setText(pact ? R.string.profile_pact : R.string.profile_guide);
+        binding.art.setImageResource(pact ? R.drawable.ill_pact : R.drawable.ill_guide);
+        binding.intro.setText(pact ? R.string.pact_intro : R.string.guide_intro);
         Resources res = getResources();
-        String[] titles = res.getStringArray(titleArray);
-        String[] bodies = res.getStringArray(bodyArray);
+        String[] titles = res.getStringArray(pact ? R.array.pact_titles : R.array.guide_titles);
+        String[] bodies = res.getStringArray(pact ? R.array.pact_bodies : R.array.guide_bodies);
         for (int i = 0; i < titles.length; i++) {
-            binding.sections.addView(section(titleArray == R.array.guide_titles
-                    ? getString(R.string.guide_step, i + 1, titles[i]) : titles[i], i < bodies.length ? bodies[i] : ""));
+            binding.sections.addView(section(pact ? titles[i] : getString(R.string.guide_step, i + 1, titles[i]),
+                    i < bodies.length ? bodies[i] : ""));
         }
     }
 

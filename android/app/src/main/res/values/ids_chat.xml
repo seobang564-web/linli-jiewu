@@ -2,5 +2,4 @@
 <resources>
     <!-- 聊天页：标记已换成服务端版本的文件气泡 -->
     <item name="chat_file_confirmed" type="id" />
-    <item name="chat_file_meta_view" type="id" />
 </resources>

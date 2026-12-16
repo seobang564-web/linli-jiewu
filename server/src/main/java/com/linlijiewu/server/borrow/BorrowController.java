@@ -27,18 +27,13 @@ public class BorrowController {
 
     @GetMapping
     public ApiResponse<BorrowModels.Page> list(@RequestParam String role, @RequestParam(required = false) String status,
-            @RequestParam(required = false) String keyword, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size, HttpServletRequest request) {
-        return ApiResponse.success(queries.list(AuthContext.require(request), role, status, keyword, page, size));
+            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size, HttpServletRequest request) {
+        return ApiResponse.success(queries.list(AuthContext.require(request), role, status, page, size));
     }
 
     @GetMapping("/{id}")
     public ApiResponse<BorrowModels.Detail> detail(@PathVariable long id, HttpServletRequest request) {
         return ApiResponse.success(queries.detail(id, AuthContext.require(request)));
-    }
-
-    @DeleteMapping("/{id}")
-    public ApiResponse<BorrowModels.Detail> hide(@PathVariable long id, HttpServletRequest request) {
-        return ApiResponse.success(transactions.hide(id, AuthContext.require(request)));
     }
 
     @GetMapping("/{id}/logs")

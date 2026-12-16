@@ -26,7 +26,7 @@ public final class ChatModels {
                              Double lat, Double lng, String label) { }
     public record Item(long id, String title, String coverUrl, String status) { }
     public record BorrowRef(long id, String status) { }
-    public record Peer(long id, String nickname, String avatarUrl) { }
+    public record Peer(long id, String nickname) { }
     public record Conversation(long id, Item item, Peer peer, String lastMessage, OffsetDateTime lastMessageAt, int unread,
                                BorrowRef latestBorrow) { }
     public record Message(long id, long conversationId, long senderId, String content, String clientMsgId,

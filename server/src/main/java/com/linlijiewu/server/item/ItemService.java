@@ -115,7 +115,7 @@ public class ItemService {
         }
         return new ItemModels.Detail(item.id, item.title, item.category, item.imageUrl, item.status,
                 distance, item.pickupLabel, item.pickupLat, item.pickupLng, item.description,
-                new ItemModels.Owner(item.ownerId, item.ownerNickname, item.ownerAvatarUrl, item.ownerBio),
+                new ItemModels.Owner(item.ownerId, item.ownerNickname),
                 item.createdAt.atZone(ZoneId.of("Asia/Shanghai")).toOffsetDateTime(),
                 viewer == null ? null : Objects.equals(viewer, item.ownerId));
     }

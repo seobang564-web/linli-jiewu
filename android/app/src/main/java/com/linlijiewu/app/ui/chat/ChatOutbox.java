@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
 
 /**
  * 聊天页的发送队列：连续发送的消息（文字、图片、文件、位置）按输入顺序逐条上传并 POST，同一时刻只有一条在途，
@@ -68,16 +67,6 @@ final class ChatOutbox<T> {
     /** 当前未送达（含在途与失败）消息的编号，按首次入队顺序，用于页面重建时保存草稿。 */
     List<String> ids() {
         return new ArrayList<>(items.keySet());
-    }
-
-    /**
-     * 保存页面状态时要带上的全部未送达消息。重新加载历史时队列已清空、消息暂存在 waiting 里，只看队列会漏掉；
-     * 两处都有的以队列中的最新状态为准，顺序为先暂存、后队列。
-     */
-    <P> List<P> unsent(Map<String, P> waiting, BiFunction<String, T, P> convert) {
-        Map<String, P> all = new LinkedHashMap<>(waiting);
-        items.forEach((id, item) -> all.put(id, convert.apply(id, item)));
-        return new ArrayList<>(all.values());
     }
 
     /**

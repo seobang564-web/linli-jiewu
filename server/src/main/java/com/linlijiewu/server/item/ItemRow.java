@@ -16,6 +16,4 @@ public class ItemRow {
     public Long activeBorrowId;
     public LocalDateTime createdAt;
     public String ownerNickname;
-    public String ownerAvatarUrl;
-    public String ownerBio;
 }

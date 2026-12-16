@@ -58,13 +58,6 @@ public class PushHub {
         });
     }
 
-    /** 断开某个账号的全部连接；客户端重连时会因凭据失效收到 401。 */
-    public void disconnect(long userId) {
-        clients.forEach((id, client) -> {
-            if (client.userId == userId) { remove(id, CloseStatus.POLICY_VIOLATION); }
-        });
-    }
-
     private void send(String id, Client client, String payload) {
         try { client.socket.sendMessage(new TextMessage(payload)); }
         catch (IOException | RuntimeException exception) { remove(id, CloseStatus.SERVER_ERROR); }

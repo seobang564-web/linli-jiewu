@@ -9,9 +9,8 @@ public interface BorrowMapper {
     List<Long> expired(@Param("now") java.time.LocalDateTime now, @Param("afterId") long afterId, @Param("size") int size);
 
     String DETAIL = """
-            SELECT b.*, o.nickname AS owner_nickname, o.contact AS owner_contact, o.avatar_url AS owner_avatar_url,
-                   u.nickname AS borrower_nickname, u.contact AS borrower_contact,
-                   u.avatar_url AS borrower_avatar_url
+            SELECT b.*, o.nickname AS owner_nickname, o.contact AS owner_contact,
+                   u.nickname AS borrower_nickname, u.contact AS borrower_contact
             FROM borrows b JOIN users o ON o.id = b.owner_id JOIN users u ON u.id = b.borrower_id
             """;
 
@@ -66,7 +65,6 @@ public interface BorrowMapper {
 
     String FILTER = """
             <choose><when test="owner">b.owner_id</when><otherwise>b.borrower_id</otherwise></choose> = #{userId}
-            AND <choose><when test="owner">b.owner_deleted</when><otherwise>b.borrower_deleted</otherwise></choose> = 0
             <if test="statuses != null">AND b.status IN
             <foreach collection="statuses" item="status" open="(" separator="," close=")">#{status}</foreach></if>
             """;
@@ -74,18 +72,6 @@ public interface BorrowMapper {
     @Select("<script>" + DETAIL + " WHERE " + FILTER + " ORDER BY b.id DESC LIMIT #{size} OFFSET #{offset}</script>")
     List<BorrowRow> list(@Param("userId") long userId, @Param("owner") boolean owner,
                          @Param("statuses") List<String> statuses, @Param("size") int size, @Param("offset") long offset);
-
-    /** 关键词搜索用：标题在 JSON 快照里，取出本人全部订单后在 Java 中匹配，单人订单量有限。 */
-    @Select("<script>" + DETAIL + " WHERE " + FILTER + " ORDER BY b.id DESC</script>")
-    List<BorrowRow> all(@Param("userId") long userId, @Param("owner") boolean owner, @Param("statuses") List<String> statuses);
-
-    /** 只隐藏本人一侧；updated_at 赋原值，避免触发 ON UPDATE 改掉订单时间。 */
-    @Update("""
-            UPDATE borrows SET owner_deleted = CASE WHEN #{owner} THEN 1 ELSE owner_deleted END,
-                               borrower_deleted = CASE WHEN #{owner} THEN borrower_deleted ELSE 1 END,
-                               updated_at = updated_at WHERE id = #{id}
-            """)
-    int hide(@Param("id") long id, @Param("owner") boolean owner);
 
     @Select("<script>SELECT COUNT(*) FROM borrows b WHERE " + FILTER + "</script>")
     long count(@Param("userId") long userId, @Param("owner") boolean owner, @Param("statuses") List<String> statuses);
