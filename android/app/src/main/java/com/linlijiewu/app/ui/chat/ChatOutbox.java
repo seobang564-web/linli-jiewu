@@ -1,7 +1,9 @@
 package com.linlijiewu.app.ui.chat;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -60,6 +62,23 @@ final class ChatOutbox<T> {
 
     boolean isPending(String clientMsgId) {
         return items.containsKey(clientMsgId);
+    }
+
+    /** 当前未送达（含在途与失败）消息的编号，按首次入队顺序，用于页面重建时保存草稿。 */
+    List<String> ids() {
+        return new ArrayList<>(items.keySet());
+    }
+
+    /**
+     * 恢复一条此前失败的消息：只保留草稿用于点击重试，不放入发送队列，避免页面重建后自动重复发送。
+     * 已在队列或已确认的编号忽略，返回是否恢复。
+     */
+    boolean restoreFailed(String clientMsgId, T item) {
+        if (items.containsKey(clientMsgId)) {
+            return false;
+        }
+        items.put(clientMsgId, item);
+        return true;
     }
 
     void clear() {

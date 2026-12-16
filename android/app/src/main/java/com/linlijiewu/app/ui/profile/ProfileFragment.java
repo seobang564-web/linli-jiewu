@@ -30,7 +30,7 @@ import retrofit2.Call;
 public class ProfileFragment extends Fragment {
     private FragmentProfileBinding binding;
     private Call<?> activeCall;
-    private Call<?> borrowedCountCall, lentCountCall, meCall;
+    private Call<?> borrowedCountCall, lentCountCall, profileCall;
     /** “借入中 / 借出中”只数进行中的订单，已完成和已取消的不算。 */
     private static final String ACTIVE_STATES = Arrays.stream(BorrowStatus.values()).filter(BorrowStatus::isActive)
             .map(Enum::name).collect(Collectors.joining(","));
@@ -49,7 +49,7 @@ public class ProfileFragment extends Fragment {
         binding.avatar.setOnClickListener(v -> ProfileEditActivity.open(requireContext()));
         binding.securityTip.setOnClickListener(v -> ProfilePages.open(requireContext(), SecurityActivity.class, true));
         binding.nickname.setText(nick);
-        binding.meta.setText(loggedIn ? "@" + Session.username(requireContext()) + " · 楠苑" : getString(R.string.profile_guest_meta));
+        binding.meta.setText(loggedIn ? "@" + Session.username(requireContext()) : getString(R.string.profile_guest_meta));
         binding.weekCount.setText(R.string.profile_real_session);
         binding.findItem.setOnClickListener(v -> MyItemsActivity.openId(requireContext()));
         binding.edit.setOnClickListener(v -> ProfileEditActivity.open(requireContext()));
@@ -139,11 +139,14 @@ public class ProfileFragment extends Fragment {
         if (activeCall != null) { activeCall.cancel(); }
         if (borrowedCountCall != null) { borrowedCountCall.cancel(); }
         if (lentCountCall != null) { lentCountCall.cancel(); }
-        if (meCall != null) { meCall.cancel(); }
+        if (profileCall != null) { profileCall.cancel(); }
         if (!loggedIn) { binding.bio.setVisibility(View.GONE); binding.securityTip.setVisibility(View.GONE); }
         if (loggedIn) {
-            var me = ApiClient.authenticated(requireContext()).me(); meCall = me;
-            me.enqueue(new ApiCallback<>(requireActivity(), this::renderMe, message -> { }, () -> { }));
+            // 以服务端最新资料为准：其他设备改了昵称、头像后，回到本页自动同步
+            var me = ApiClient.authenticated(requireContext()).me(); profileCall = me;
+            me.enqueue(new ApiCallback<>(requireActivity(), this::renderMe, message -> {
+                if (binding != null && !Session.isLoggedIn(requireContext())) { renderGuest(); }
+            }, () -> { }));
             var borrowed = ApiClient.authenticated(requireContext()).borrows("borrower", ACTIVE_STATES, 1, 1); borrowedCountCall = borrowed;
             borrowed.enqueue(new ApiCallback<>(requireActivity(), data -> { if (binding != null) { binding.statInValue.setText(Long.toString(data.total)); } }, m -> { }, () -> { }));
             var lent = ApiClient.authenticated(requireContext()).borrows("owner", ACTIVE_STATES, 1, 1); lentCountCall = lent;
@@ -154,17 +157,28 @@ public class ProfileFragment extends Fragment {
             }, message -> {
                 if (binding != null) {
                     binding.statItemsValue.setText(R.string.stats_pending);
-                    if (!Session.isLoggedIn(requireContext())) { binding.nickname.setText(R.string.profile_guest); }
+                    if (!Session.isLoggedIn(requireContext())) { renderGuest(); }
                 }
             }, () -> { }));
         }
     }
 
+    /** 登录失效后恢复成游客显示。 */
+    private void renderGuest() {
+        binding.nickname.setText(R.string.profile_guest);
+        Avatars.bind(binding.avatar, "邻", null);
+        binding.meta.setText(R.string.profile_guest_meta);
+        binding.bio.setVisibility(View.GONE); binding.securityTip.setVisibility(View.GONE);
+    }
+
     private void renderMe(AuthData.User user) {
-        if (binding == null) { return; }
+        if (binding == null || user == null) { return; }
         Session.updateProfile(requireContext(), user);
-        binding.nickname.setText(user.nickname);
-        Avatars.bind(binding.avatar, user.nickname, user.avatarUrl);
+        boolean named = user.nickname != null && !user.nickname.trim().isEmpty();
+        String nickname = named ? user.nickname.trim() : getString(R.string.profile_guest);
+        binding.nickname.setText(nickname);
+        Avatars.bind(binding.avatar, nickname, user.avatarUrl);
+        if (user.username != null && !user.username.isEmpty()) { binding.meta.setText("@" + user.username); }
         boolean hasBio = user.bio != null && !user.bio.isEmpty();
         binding.bio.setText(user.bio); binding.bio.setVisibility(hasBio ? View.VISIBLE : View.GONE);
         // bio 为 null 是还不支持密保的旧服务端，不提示
@@ -197,7 +211,7 @@ public class ProfileFragment extends Fragment {
         if (activeCall != null) { activeCall.cancel(); }
         if (borrowedCountCall != null) { borrowedCountCall.cancel(); }
         if (lentCountCall != null) { lentCountCall.cancel(); }
-        if (meCall != null) { meCall.cancel(); }
+        if (profileCall != null) { profileCall.cancel(); }
         binding = null;
         super.onDestroyView();
     }

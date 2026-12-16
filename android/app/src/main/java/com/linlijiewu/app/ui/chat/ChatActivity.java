@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Parcelable;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
@@ -58,6 +59,7 @@ import com.linlijiewu.app.util.MapNavigator;
 import com.linlijiewu.app.util.TimeText;
 import java.io.File;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -94,6 +96,7 @@ public class ChatActivity extends AppCompatActivity {
     private static final int PAGE_SIZE = 30;
 
     private static final String STATE_CAMERA = "camera_uri";
+    private static final String STATE_PENDING = "pending_drafts";
 
     private enum Link { CONNECTING, ONLINE, POLLING }
 
@@ -150,6 +153,19 @@ public class ChatActivity extends AppCompatActivity {
         }
     }
 
+    /** 随页面状态保存的一条未送达消息：发送失败的保持失败态等待重试，发送中的重建后继续发送。 */
+    private static final class PendingDraft {
+        final String clientMsgId;
+        final ChatDraft draft;
+        final boolean failed;
+
+        PendingDraft(String clientMsgId, ChatDraft draft, boolean failed) {
+            this.clientMsgId = clientMsgId;
+            this.draft = draft;
+            this.failed = failed;
+        }
+    }
+
     private ActivityChatBinding binding;
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** 本地先上屏的本方气泡（按 clientMsgId），服务端回执或补拉到同一条时只改状态不重复上屏。 */
@@ -162,6 +178,12 @@ public class ChatActivity extends AppCompatActivity {
     /** 已确认不属于本会话的订单，避免每次推送都去查详情。 */
     private final Set<Long> unrelatedBorrows = new HashSet<>();
     private final ChatOutbox<ChatDraft> outbox = new ChatOutbox<>();
+    /** 发送失败、等待用户点击重试的本地消息编号。 */
+    private final Set<String> failedDrafts = new HashSet<>();
+    /** 历史加载期间已从服务端看到的 clientMsgId，恢复草稿时跳过已在服务端的消息，避免重复气泡。 */
+    private final Set<String> serverClientIds = new HashSet<>();
+    /** 旋转/重建时随 Bundle 恢复、等待历史加载完成后重新上屏的未送达消息。 */
+    private final List<PendingDraft> restoredDrafts = new ArrayList<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     /** 打开文件前检查是否还在，与图片压缩分开，避免排队等待。 */
     private final ExecutorService fileChecks = Executors.newSingleThreadExecutor();
@@ -282,8 +304,11 @@ public class ChatActivity extends AppCompatActivity {
         binding.menu.setOnClickListener(v -> showMenu());
         binding.more.setOnClickListener(v -> showAttachSheet());
         binding.messages.addOnLayoutChangeListener(this::keepAtEnd);
-        if (savedInstanceState != null && savedInstanceState.getString(STATE_CAMERA) != null) {
-            cameraUri = Uri.parse(savedInstanceState.getString(STATE_CAMERA));
+        if (savedInstanceState != null) {
+            if (savedInstanceState.getString(STATE_CAMERA) != null) {
+                cameraUri = Uri.parse(savedInstanceState.getString(STATE_CAMERA));
+            }
+            readPending(savedInstanceState);
         }
         binding.send.setOnClickListener(v -> send());
         binding.input.setOnEditorActionListener((v, actionId, event) -> {
@@ -372,6 +397,15 @@ public class ChatActivity extends AppCompatActivity {
         loading = true;
         loadingOlder = false;
         hasOlder = false;
+        // 刷新或页面重建前先记下未送达消息（发送中与失败），历史加载完成后重新上屏，避免草稿丢失
+        if (restoredDrafts.isEmpty()) {
+            for (String id : outbox.ids()) {
+                ChatDraft draft = outbox.item(id);
+                if (draft != null) {
+                    restoredDrafts.add(new PendingDraft(id, draft, failedDrafts.contains(id)));
+                }
+            }
+        }
         binding.messages.removeAllViews();
         olderView = null;
         firstDivider = null;
@@ -384,6 +418,8 @@ public class ChatActivity extends AppCompatActivity {
         shown.clear();
         ownRows.clear();
         ownStates.clear();
+        failedDrafts.clear();
+        serverClientIds.clear();
         outbox.clear();
         var history = ApiClient.authenticated(this).messages(conversationId, null, null, PAGE_SIZE);
         historyCall = history;
@@ -401,15 +437,49 @@ public class ChatActivity extends AppCompatActivity {
                     append(message);
                 }
             }
+            restorePending(true);
             scrollToEnd();
             markRead();
             poll();
         }, message -> {
             loading = false;
             clearMessages();
+            // 先恢复未送达草稿，再把加载失败提示放在底部，避免“重试”入口被 removeEmpty 一起清掉
+            restorePending(false);
             emptyView = Ui.message(this, getString(R.string.chat_load_failed, message), this::loadHistory);
             binding.messages.addView(emptyView);
         }, () -> { }));
+    }
+
+    /** 历史加载完成后把未送达消息重新上屏：发送中且历史成功时继续自动发送，失败或离线时保留为可点击重试。 */
+    private void restorePending(boolean autoSend) {
+        if (restoredDrafts.isEmpty()) {
+            return;
+        }
+        List<PendingDraft> pending = new ArrayList<>(restoredDrafts);
+        restoredDrafts.clear();
+        for (PendingDraft item : pending) {
+            if (serverClientIds.contains(item.clientMsgId)) {
+                continue; // 服务端已保存这条消息（同 clientMsgId），历史里已经显示
+            }
+            boolean failed = item.failed || !autoSend;
+            showOwnBubble(item.clientMsgId, item.draft, failed ? ChatMessage.State.FAILED : ChatMessage.State.SENDING);
+            if (failed) {
+                outbox.restoreFailed(item.clientMsgId, item.draft);
+                failedDrafts.add(item.clientMsgId);
+            } else {
+                outbox.add(item.clientMsgId, item.draft);
+            }
+        }
+        if (autoSend) {
+            pump();
+        }
+    }
+
+    /** 直接添加一个本方气泡，不生成新的 clientMsgId、不写时间分隔（用于恢复未送达草稿）。 */
+    private void showOwnBubble(String clientMsgId, ChatDraft draft, ChatMessage.State state) {
+        removeEmpty();
+        binding.messages.addView(bubbleRow(true, draftContent(clientMsgId, draft), clientMsgId, state));
     }
 
     /** 顶部翻页入口：有更早消息时可点，翻到头后显示“没有更早的消息了”。 */
@@ -528,8 +598,12 @@ public class ChatActivity extends AppCompatActivity {
         if (message == null || message.id <= 0) {
             return false;
         }
+        if (message.clientMsgId != null) {
+            serverClientIds.add(message.clientMsgId);
+        }
         if (message.clientMsgId != null && ownRows.containsKey(message.clientMsgId)) {
             outbox.sent(message.clientMsgId);
+            failedDrafts.remove(message.clientMsgId);
             setState(message.clientMsgId, ChatMessage.State.SENT);
             confirmContent(message.clientMsgId, message);
             shown.add(message.id);
@@ -651,6 +725,7 @@ public class ChatActivity extends AppCompatActivity {
 
     private void fail(String clientMsgId, String error) {
         outbox.failed(clientMsgId);
+        failedDrafts.add(clientMsgId);
         setState(clientMsgId, ChatMessage.State.FAILED);
         Toast.makeText(this, getString(R.string.chat_send_failed, error), Toast.LENGTH_LONG).show();
         pump();
@@ -665,6 +740,7 @@ public class ChatActivity extends AppCompatActivity {
         sendCall = send;
         send.enqueue(new ApiCallback<ChatData.Message>(this, (ChatData.Message message) -> {
             outbox.sent(clientMsgId);
+            failedDrafts.remove(clientMsgId);
             setState(clientMsgId, ChatMessage.State.SENT);
             confirmContent(clientMsgId, message);
             if (message != null && message.id > 0) {
@@ -682,6 +758,7 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
         boolean start = outbox.retry(clientMsgId);
+        failedDrafts.remove(clientMsgId);
         setState(clientMsgId, ChatMessage.State.SENDING);
         if (start) {
             pump();
@@ -1335,6 +1412,77 @@ public class ChatActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
         if (cameraUri != null) {
             outState.putString(STATE_CAMERA, cameraUri.toString());
+        }
+        writePending(outState);
+    }
+
+    /** 把当前未送达（发送中、失败待重试）的消息写入页面状态：旋转屏幕或进程被回收后重建时恢复。 */
+    private void writePending(Bundle outState) {
+        List<String> ids = outbox.ids();
+        List<Parcelable> items = new ArrayList<>();
+        for (String id : ids) {
+            ChatDraft draft = outbox.item(id);
+            if (draft == null) {
+                continue;
+            }
+            Bundle item = new Bundle();
+            item.putString("id", id);
+            item.putString("kind", draft.kind);
+            item.putString("text", draft.text);
+            if (draft.uri != null) {
+                item.putString("uri", draft.uri.toString());
+            }
+            item.putString("name", draft.name);
+            item.putLong("size", draft.size);
+            item.putString("mime", draft.mime);
+            item.putDouble("lat", draft.lat);
+            item.putDouble("lng", draft.lng);
+            item.putString("uploaded", draft.uploadedId);
+            item.putBoolean("failed", failedDrafts.contains(id));
+            items.add(item);
+        }
+        if (!items.isEmpty()) {
+            outState.putParcelableArray(STATE_PENDING, items.toArray(new Parcelable[0]));
+        }
+    }
+
+    /** 读取页面状态里的未送达消息，等历史加载完成后再上屏，避免与历史里的同一条消息重复。 */
+    private void readPending(Bundle state) {
+        Parcelable[] items = state.getParcelableArray(STATE_PENDING);
+        if (items == null) {
+            return;
+        }
+        for (Parcelable parcel : items) {
+            if (!(parcel instanceof Bundle)) {
+                continue;
+            }
+            Bundle item = (Bundle) parcel;
+            String id = item.getString("id");
+            String kind = item.getString("kind");
+            if (id == null || kind == null) {
+                continue;
+            }
+            String text = item.getString("text");
+            String uriText = item.getString("uri");
+            Uri uri = uriText == null ? null : Uri.parse(uriText);
+            ChatDraft draft;
+            switch (kind) {
+                case ChatData.IMAGE:
+                    draft = ChatDraft.image(uri);
+                    break;
+                case ChatData.FILE:
+                    draft = ChatDraft.file(uri, new ChatAttachments.FileInfo(
+                            item.getString("name"), item.getLong("size", -1), item.getString("mime")));
+                    break;
+                case ChatData.LOCATION:
+                    draft = ChatDraft.location(item.getDouble("lat"), item.getDouble("lng"), text);
+                    break;
+                default:
+                    draft = ChatDraft.text(text == null ? "" : text);
+                    break;
+            }
+            draft.uploadedId = item.getString("uploaded");
+            restoredDrafts.add(new PendingDraft(id, draft, item.getBoolean("failed", false)));
         }
     }
 
