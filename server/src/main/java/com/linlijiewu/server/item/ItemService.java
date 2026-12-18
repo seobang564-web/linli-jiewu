@@ -12,6 +12,7 @@ import com.linlijiewu.server.image.ImageService;
 @Service
 public class ItemService {
     private final ItemMapper items;
+    private static final List<String> PUBLIC_STATUSES = List.of("AVAILABLE", "RESERVED", "LENT");
     private final ImageService images;
     public ItemService(ItemMapper items, ImageService images) { this.items = items; this.images = images; }
 
@@ -71,6 +72,17 @@ public class ItemService {
         long total = items.countMine(ownerId, statuses);
         var list = items.mine(ownerId, statuses, size, (long) (page - 1) * size).stream()
                 .map(item -> view(item, ownerId, null, null)).toList();
+        return new ItemModels.Page<>(total, page, size, list);
+    }
+
+    /** 他人主页上的物品：任何人可看，不含已下架的。 */
+    @Transactional(readOnly = true)
+    public ItemModels.Page<ItemModels.Detail> ofUser(long ownerId, Long viewer, int page, int size) {
+        if (page < 1 || size < 1 || size > 50) { throw BusinessException.badRequest("page 必须从 1 开始，size 为 1–50"); }
+        if (!items.userExists(ownerId)) { throw BusinessException.notFound(); }
+        long total = items.countMine(ownerId, PUBLIC_STATUSES);
+        var list = items.mine(ownerId, PUBLIC_STATUSES, size, (long) (page - 1) * size).stream()
+                .map(item -> view(item, viewer, null, null)).toList();
         return new ItemModels.Page<>(total, page, size, list);
     }
 

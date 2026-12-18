@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.*;
 public interface UserMapper {
     String COLUMNS = """
             SELECT id, username, password_hash, nickname, contact, avatar_url, bio, security_question,
-                   security_answer_hash, recovery_fails, recovery_window_until, token_version FROM users
+                   security_answer_hash, recovery_fails, recovery_window_until, token_version, created_at FROM users
             """;
 
     @Select(COLUMNS + " WHERE username = #{username}")

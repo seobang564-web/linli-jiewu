@@ -42,6 +42,12 @@ public class ItemController {
     public ApiResponse<ItemModels.Detail> offline(@PathVariable long id, HttpServletRequest request) {
         return ApiResponse.success(items.offline(id, AuthContext.require(request)));
     }
+    @GetMapping("/users/{id}/items")
+    public ApiResponse<ItemModels.Page<ItemModels.Detail>> ofUser(@PathVariable long id,
+            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return ApiResponse.success(items.ofUser(id, AuthContext.optional(request), page, size));
+    }
     @RequireLogin
     @GetMapping("/users/me/items")
     public ApiResponse<ItemModels.Page<ItemModels.Detail>> mine(@RequestParam(required = false) String status,

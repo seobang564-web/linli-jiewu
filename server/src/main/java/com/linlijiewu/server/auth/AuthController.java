@@ -34,6 +34,11 @@ public class AuthController {
     public ApiResponse<AuthModels.Me> me(HttpServletRequest request) {
         return ApiResponse.success(auth.me(AuthContext.require(request)));
     }
+    /** 公开资料，游客可看；"/users/me" 是字面路径，优先于这里的 {id}。 */
+    @GetMapping("/users/{id}")
+    public ApiResponse<AuthModels.PublicProfile> profile(@PathVariable long id) {
+        return ApiResponse.success(auth.profile(id));
+    }
     @RequireLogin
     @PutMapping("/users/me")
     public ApiResponse<AuthModels.Me> update(@Valid @RequestBody AuthModels.Profile body, HttpServletRequest request) {
