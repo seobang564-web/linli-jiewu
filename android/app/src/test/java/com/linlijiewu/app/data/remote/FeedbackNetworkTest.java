@@ -47,6 +47,24 @@ public class FeedbackNetworkTest {
         assertTrue(body.contains("\"bio\":\"\"") && body.contains("\"avatarImageId\":\"\""));
     }
 
+    /** v0.8：他人主页不需要登录也能请求，资料里没有用户名和联系方式字段。 */
+    @Test public void publicProfileAndItemsUseTheUserId() throws Exception {
+        reply("{\"id\":7,\"nickname\":\"阿泽\",\"avatarUrl\":null,\"bio\":\"\",\"joinedAt\":\"2026-11-20T18:00:00+08:00\"}");
+        AuthData.PublicProfile profile = api.user(7).execute().body().getData();
+        assertEquals("GET /api/users/7 HTTP/1.1", server.takeRequest().getRequestLine());
+        assertEquals("阿泽", profile.nickname);
+        assertEquals("", profile.bio);
+        assertNull(profile.avatarUrl);
+        assertEquals("2026-11-20", profile.joinedAt.substring(0, 10));
+
+        reply("{\"total\":3,\"page\":2,\"size\":2,\"list\":[{\"id\":5,\"title\":\"帐篷\",\"status\":\"LENT\"}]}");
+        ItemData.Page page = api.userItems(7, 2, 2).execute().body().getData();
+        assertEquals("/api/users/7/items?page=2&size=2", server.takeRequest().getPath());
+        assertEquals(3, page.total);
+        assertEquals("LENT", page.list.get(0).status);
+        assertFalse(page.list.get(0).isMine);
+    }
+
     @Test public void recoveryKeepsUsernameOutOfTheUrl() throws Exception {
         reply("{\"username\":\"fsy01\",\"question\":\"q\"}");
         assertEquals("q", api.recoveryQuestion(new AuthData.RecoveryLookup("fsy01")).execute().body().getData().question);

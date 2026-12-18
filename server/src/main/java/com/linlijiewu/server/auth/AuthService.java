@@ -66,6 +66,13 @@ public class AuthService {
                 user.securityQuestion);
     }
 
+    public AuthModels.PublicProfile profile(long id) {
+        UserRow user = users.findById(id);
+        if (user == null) { throw BusinessException.notFound(); }
+        return new AuthModels.PublicProfile(user.id, user.nickname, user.avatarUrl, user.bio,
+                user.createdAt.atZone(ZoneId.of("Asia/Shanghai")).toOffsetDateTime());
+    }
+
     @Transactional
     public AuthModels.Me update(long id, AuthModels.Profile request) {
         UserRow user = users.findById(id);

@@ -20,7 +20,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.LinliJiewu">
         <activity android:name=".ui.item.MyItemsActivity" android:exported="false" />
-        <activity android:name=".ui.profile.ProfileEditActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <!-- stateAlwaysHidden：从选图、裁剪页回来时不自动弹出键盘 -->
+        <activity android:name=".ui.profile.ProfileEditActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
+        <activity android:name=".ui.profile.UserProfileActivity" android:exported="false" />
+        <activity android:name=".ui.profile.AvatarCropActivity" android:exported="false" />
         <activity android:name=".ui.profile.DraftsActivity" android:exported="false" />
         <activity android:name=".ui.profile.FavoritesActivity" android:exported="false" />
         <activity android:name=".ui.profile.ContactActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

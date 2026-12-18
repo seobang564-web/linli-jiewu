@@ -2,8 +2,6 @@ package com.linlijiewu.app.ui.profile;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -29,12 +27,7 @@ import com.linlijiewu.app.ui.auth.AuthActivity;
 import com.linlijiewu.app.ui.common.Avatars;
 import com.linlijiewu.app.ui.common.Session;
 import com.linlijiewu.app.ui.common.Ui;
-import com.linlijiewu.app.util.ImageCompressor;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
@@ -43,7 +36,6 @@ import retrofit2.Call;
 /** 编辑公开资料（GET / PUT /users/me）：头像、昵称、个人简介；联系方式在 ContactActivity 单独设置，用户名不可改。 */
 public class ProfileEditActivity extends AppCompatActivity {
     private static final int BIO_MAX = 100;
-    private static final int AVATAR_SIZE = 512;
 
     private ActivityProfileEditBinding binding;
     private Call<?> call;
@@ -51,11 +43,15 @@ public class ProfileEditActivity extends AppCompatActivity {
     /** 新选的头像（缓存目录里的文件），保存时才上传。 */
     private File pendingAvatar;
     private boolean removeAvatar;
-    /** 正在后台裁剪的图片。 */
-    private Uri processingAvatar;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** 选好图片后先去裁剪页取景，裁好的文件回到这里，保存时才上传。 */
+    private final ActivityResultLauncher<Uri> cropLauncher = registerForActivityResult(
+            new AvatarCropActivity.Contract(), this::useAvatar);
     private final ActivityResultLauncher<PickVisualMediaRequest> avatarLauncher = registerForActivityResult(
-            new ActivityResultContracts.PickVisualMedia(), this::processAvatar);
+            new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) {
+                    cropLauncher.launch(uri);
+                }
+            });
 
     /** 未登录时转到登录页。 */
     public static void open(Context context) {
@@ -101,10 +97,6 @@ public class ProfileEditActivity extends AppCompatActivity {
             removeAvatar = state.getBoolean("remove_avatar");
             pendingAvatar = existing(state.getString("pending_avatar"));
             ready();
-            if (state.getString("processing_avatar") != null) {
-                // 图片还没处理完就旋转了屏幕，重新处理，不丢用户刚选的头像
-                processAvatar(Uri.parse(state.getString("processing_avatar")));
-            }
             return;
         }
         binding.nicknameInput.setText(Session.nickname(this));
@@ -124,7 +116,6 @@ public class ProfileEditActivity extends AppCompatActivity {
             out.putString("bio", loaded.bio);
             out.putBoolean("remove_avatar", removeAvatar);
             out.putString("pending_avatar", pendingAvatar == null ? null : pendingAvatar.getPath());
-            out.putString("processing_avatar", processingAvatar == null ? null : processingAvatar.toString());
         }
     }
 
@@ -191,59 +182,25 @@ public class ProfileEditActivity extends AppCompatActivity {
         }
     }
 
-    private void processAvatar(Uri uri) {
-        if (uri == null) {
+    /** 裁剪页返回的头像；取消裁剪时为 null，保持原样。 */
+    private void useAvatar(File cropped) {
+        if (cropped == null) {
             return;
         }
-        processingAvatar = uri;
-        setBusy(true, R.string.recovery_busy);
-        File target = new File(getCacheDir(), "avatar-" + System.currentTimeMillis() + ".jpg");
-        worker.execute(() -> {
-            boolean done = false;
-            try {
-                writeSquare(ImageCompressor.compress(getApplicationContext(), uri).jpeg, target);
-                done = true;
-            } catch (Exception exception) {
-                target.delete();
-            }
-            boolean success = done;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    target.delete();
-                    return;
-                }
-                processingAvatar = null;
-                setBusy(false, 0);
-                if (!success) {
-                    Toast.makeText(this, R.string.profile_edit_avatar_failed, Toast.LENGTH_LONG).show();
-                    return;
-                }
-                clearPending();
-                pendingAvatar = target;
-                removeAvatar = false;
-                renderAvatar();
-            });
-        });
+        if (loaded == null) {
+            cropped.delete();
+            return;
+        }
+        clearPending();
+        pendingAvatar = cropped;
+        removeAvatar = false;
+        renderAvatar();
     }
 
     /** 进程被回收后缓存可能已被系统清掉，文件不在就当没选过。 */
     private static File existing(String path) {
         File file = path == null ? null : new File(path);
         return file != null && file.isFile() ? file : null;
-    }
-
-    /** 取中间的正方形并缩到不超过 512，头像不需要更大。 */
-    private static void writeSquare(byte[] jpeg, File target) throws IOException {
-        Bitmap source = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-        if (source == null) {
-            throw new IOException("图片解码失败");
-        }
-        int edge = Math.min(source.getWidth(), source.getHeight());
-        Bitmap square = Bitmap.createBitmap(source, (source.getWidth() - edge) / 2, (source.getHeight() - edge) / 2, edge, edge);
-        Bitmap scaled = edge <= AVATAR_SIZE ? square : Bitmap.createScaledBitmap(square, AVATAR_SIZE, AVATAR_SIZE, true);
-        try (FileOutputStream output = new FileOutputStream(target)) {
-            scaled.compress(Bitmap.CompressFormat.JPEG, 88, output);
-        }
     }
 
     private void clearPending() {
@@ -332,7 +289,6 @@ public class ProfileEditActivity extends AppCompatActivity {
         if (call != null) {
             call.cancel();
         }
-        worker.shutdownNow();
         if (isFinishing()) {
             clearPending();
         }

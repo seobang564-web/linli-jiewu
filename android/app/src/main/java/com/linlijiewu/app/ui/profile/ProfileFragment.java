@@ -53,6 +53,15 @@ public class ProfileFragment extends Fragment {
         binding.weekCount.setText(R.string.profile_real_session);
         binding.findItem.setOnClickListener(v -> MyItemsActivity.openId(requireContext()));
         binding.edit.setOnClickListener(v -> ProfileEditActivity.open(requireContext()));
+        // 点名片看“别人看到的样子”；头像和右侧按钮仍是编辑
+        binding.userCard.setOnClickListener(v -> {
+            if (Session.isLoggedIn(requireContext())) {
+                UserProfileActivity.open(requireContext(), Session.userId(requireContext()),
+                        Session.nickname(requireContext()), Session.avatarUrl(requireContext()));
+            } else {
+                ProfileEditActivity.open(requireContext());
+            }
+        });
         binding.statIn.setOnClickListener(v -> openOrders(false));
         binding.statOut.setOnClickListener(v -> openOrders(true));
         binding.statItems.setOnClickListener(v -> openMine());

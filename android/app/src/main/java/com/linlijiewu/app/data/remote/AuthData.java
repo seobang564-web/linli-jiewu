@@ -18,6 +18,15 @@ public final class AuthData {
         public String securityQuestion;
     }
 
+    /** v0.8：他人可见的资料，不含用户名和联系方式。 */
+    public static final class PublicProfile {
+        public long id;
+        public String nickname;
+        public String avatarUrl;
+        public String bio;
+        public String joinedAt;
+    }
+
     public static final class Register {
         public final String username;
         public final String password;

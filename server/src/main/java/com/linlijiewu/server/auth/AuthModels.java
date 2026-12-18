@@ -27,6 +27,8 @@ public final class AuthModels {
                                 @NotBlank @Size(max = 32) String answer,
                                 @NotBlank @Size(min = 6, max = 32) String newPassword) { }
     public record PublicUser(long id, String username, String nickname) { }
+    /** 任何人可见的资料：不含用户名（登录名）、联系方式和密保。 */
+    public record PublicProfile(long id, String nickname, String avatarUrl, String bio, java.time.OffsetDateTime joinedAt) { }
     /** securityQuestion 为 null 表示未设置密保，只返回给本人；答案从不返回。 */
     public record Me(long id, String username, String nickname, String contact, String avatarUrl, String bio,
                      String securityQuestion) { }

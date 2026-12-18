@@ -13,6 +13,8 @@ public interface ItemMapper {
     int insert(ItemRow item);
     @Select("SELECT i.*, u.nickname AS owner_nickname, u.avatar_url AS owner_avatar_url, u.bio AS owner_bio FROM items i JOIN users u ON u.id = i.owner_id WHERE i.id = #{id}")
     ItemRow find(long id);
+    @Select("SELECT COUNT(*) > 0 FROM users WHERE id = #{id}")
+    boolean userExists(long id);
     @Select("SELECT * FROM items WHERE id = #{id} FOR UPDATE")
     ItemRow lock(long id);
     @Update("""

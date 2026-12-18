@@ -15,4 +15,5 @@ public class UserRow {
     public int recoveryFails;
     public LocalDateTime recoveryWindowUntil;
     public int tokenVersion;
+    public LocalDateTime createdAt;
 }
