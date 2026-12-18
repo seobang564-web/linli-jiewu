@@ -25,7 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 选好图片后在这里取景：拖动、缩放，圆圈内的部分成为头像。
+ * 选好图片后在这里取景：拖动、缩放，方框内的部分成为头像（别人点开大图看到的就是这一块）。
  * 确认后把裁好的正方形（不超过 512）写到缓存目录并返回文件；取消或失败不留文件。
  */
 public class AvatarCropActivity extends AppCompatActivity {
@@ -51,6 +51,11 @@ public class AvatarCropActivity extends AppCompatActivity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Bitmap source;
     private boolean saving;
+    /**
+     * 重建前的取景位置。图片要重新解码，取景控件就绪前它是唯一的一份：
+     * 这期间再旋转一次，要把它原样写回去，否则会回到默认居中。
+     */
+    @Nullable private float[] restoring;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -67,7 +72,7 @@ public class AvatarCropActivity extends AppCompatActivity {
             finish();
             return;
         }
-        float[] position = state == null ? null : state.getFloatArray(STATE_POSITION);
+        restoring = state == null ? null : state.getFloatArray(STATE_POSITION);
         worker.execute(() -> {
             Bitmap decoded = null;
             try {
@@ -78,11 +83,11 @@ public class AvatarCropActivity extends AppCompatActivity {
                 // 下面统一按读取失败处理
             }
             Bitmap bitmap = decoded;
-            runOnUiThread(() -> loaded(bitmap, position));
+            runOnUiThread(() -> loaded(bitmap));
         });
     }
 
-    private void loaded(@Nullable Bitmap bitmap, @Nullable float[] position) {
+    private void loaded(@Nullable Bitmap bitmap) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
@@ -94,16 +99,22 @@ public class AvatarCropActivity extends AppCompatActivity {
         }
         source = bitmap;
         binding.crop.setBitmap(bitmap);
-        binding.crop.restore(position);
+        binding.crop.restore(restoring);
         binding.done.setEnabled(true);
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
-        if (binding.crop.hasBitmap()) {
-            out.putFloatArray(STATE_POSITION, binding.crop.position());
+        float[] position = position(binding.crop.hasBitmap() ? binding.crop.position() : null, restoring);
+        if (position != null) {
+            out.putFloatArray(STATE_POSITION, position);
         }
+    }
+
+    /** 要保存的取景位置：控件就绪后用实时位置，否则沿用还没来得及生效的那一份。 */
+    @Nullable static float[] position(@Nullable float[] live, @Nullable float[] restoring) {
+        return live != null ? live : restoring;
     }
 
     private void save() {
