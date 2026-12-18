@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 头像裁剪：黑底，拖动和缩放图片，圆圈内为头像。取景区夹在上下栏之间，横屏时也不会被按钮挡住 -->
+<!-- 头像裁剪：黑底，拖动和缩放图片，方框内为实际保存的头像，细圆圈示意缩略图。取景区夹在上下栏之间，横屏时也不会被按钮挡住 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@android:color/black" android:orientation="vertical">

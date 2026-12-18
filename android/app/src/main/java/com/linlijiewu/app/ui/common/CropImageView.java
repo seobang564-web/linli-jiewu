@@ -15,7 +15,10 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/** 头像裁剪：图片可拖动、双指缩放、双击放大；正中是圆形取景框，圈外压暗。实际裁出的是圆的外接正方形。 */
+/**
+ * 头像裁剪：图片可拖动、双指缩放、双击放大。正中的方框就是实际保存、别人点开大图能看到的范围，框外压暗；
+ * 框内的细圆圈只示意列表里圆形缩略图的样子，圆圈外、方框内的四角同样会公开。
+ */
 public final class CropImageView extends View {
     private static final float DOUBLE_TAP = 2f;
 
@@ -23,7 +26,8 @@ public final class CropImageView extends View {
     private final Matrix matrix = new Matrix();
     private final Paint image = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint guide = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path outside = new Path();
     private final ScaleGestureDetector scaler;
     private final GestureDetector gestures;
@@ -34,9 +38,12 @@ public final class CropImageView extends View {
     public CropImageView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         shade.setColor(0xB3000000);
-        ring.setStyle(Paint.Style.STROKE);
-        ring.setColor(0xFFFFFFFF);
-        ring.setStrokeWidth(Ui.dp(context, 1.5f));
+        border.setStyle(Paint.Style.STROKE);
+        border.setColor(0xFFFFFFFF);
+        border.setStrokeWidth(Ui.dp(context, 2f));
+        guide.setStyle(Paint.Style.STROKE);
+        guide.setColor(0x99FFFFFF);
+        guide.setStrokeWidth(Ui.dp(context, 1f));
         scaler = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScale(@NonNull ScaleGestureDetector detector) {
                 state.zoomBy(detector.getScaleFactor(), detector.getFocusX(), detector.getFocusY());
@@ -105,7 +112,7 @@ public final class CropImageView extends View {
         outside.reset();
         outside.setFillType(Path.FillType.EVEN_ODD);
         outside.addRect(0, 0, getWidth(), getHeight(), Path.Direction.CW);
-        outside.addCircle(getWidth() / 2f, getHeight() / 2f, frame / 2f, Path.Direction.CW);
+        outside.addRect(state.frameLeft(), state.frameTop(), state.frameLeft() + frame, state.frameTop() + frame, Path.Direction.CW);
         invalidate();
     }
 
@@ -127,6 +134,8 @@ public final class CropImageView extends View {
         matrix.postTranslate(state.x(), state.y());
         canvas.drawBitmap(bitmap, matrix, image);
         canvas.drawPath(outside, shade);
-        canvas.drawCircle(getWidth() / 2f, getHeight() / 2f, state.frame() / 2f, ring);
+        float left = state.frameLeft(), top = state.frameTop(), frame = state.frame();
+        canvas.drawRect(left, top, left + frame, top + frame, border);
+        canvas.drawCircle(left + frame / 2f, top + frame / 2f, frame / 2f, guide);
     }
 }

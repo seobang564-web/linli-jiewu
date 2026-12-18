@@ -24,8 +24,8 @@
 
     <!-- 头像裁剪 -->
     <string name="avatar_crop_title">移动和缩放</string>
-    <string name="avatar_crop_hint">拖动、双指缩放，圆圈内就是头像</string>
+    <string name="avatar_crop_hint">方框内的内容会公开，头像缩略图显示为圆形</string>
     <string name="avatar_crop_done">使用</string>
     <string name="avatar_crop_saving">正在保存…</string>
-    <string name="avatar_crop_cd">待裁剪的图片</string>
+    <string name="avatar_crop_cd">待裁剪的图片。拖动或双指缩放来取景，方框内的内容会成为公开头像</string>
 </resources>
