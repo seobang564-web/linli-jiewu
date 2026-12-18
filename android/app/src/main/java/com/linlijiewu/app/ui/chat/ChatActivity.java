@@ -91,6 +91,8 @@ public class ChatActivity extends AppCompatActivity {
     private static final String EXTRA_ORDER = "order_id";
     private static final String EXTRA_PEER = "peer_name";
     public static final String EXTRA_PEER_AVATAR = "peer_avatar";
+    /** 对方的用户 id，用来打开对方主页；入口不知道时为 0，等会话信息返回后补上。 */
+    public static final String EXTRA_PEER_ID = "peer_id";
     private static final String EXTRA_TITLE = "item_title";
     private static final String EXTRA_COVER = "item_cover";
     private static final long POLL_INTERVAL_MS = 5000L;
@@ -228,6 +230,7 @@ public class ChatActivity extends AppCompatActivity {
     private long oldestMessageId;
     private String peerName = "";
     private String peerAvatar;
+    private long peerId;
     private String itemTitle = "";
     private String itemCover;
     private String lastMessageAt;
@@ -263,6 +266,7 @@ public class ChatActivity extends AppCompatActivity {
         return intent(context, conversation.id, peerName, item == null ? 0 : item.id,
                 item == null ? "" : item.title, item == null ? null : item.coverUrl, borrow == null ? 0 : borrow.id)
                 .putExtra(EXTRA_PEER_AVATAR, conversation.peer == null ? null : conversation.peer.avatarUrl)
+                .putExtra(EXTRA_PEER_ID, conversation.peer == null ? 0L : conversation.peer.id)
                 .putExtra(EXTRA_ORDER_STATUS, borrow == null ? null : borrow.status)
                 .putExtra(EXTRA_ITEM_STATUS, item == null ? null : item.status);
     }
@@ -297,6 +301,8 @@ public class ChatActivity extends AppCompatActivity {
         itemStatus = intent.getStringExtra(EXTRA_ITEM_STATUS);
         peerName = intent.getStringExtra(EXTRA_PEER) == null ? "" : intent.getStringExtra(EXTRA_PEER);
         peerAvatar = intent.getStringExtra(EXTRA_PEER_AVATAR);
+        peerId = intent.getLongExtra(EXTRA_PEER_ID, 0);
+        binding.peerName.setOnClickListener(v -> openPeerProfile());
         itemTitle = intent.getStringExtra(EXTRA_TITLE) == null ? "" : intent.getStringExtra(EXTRA_TITLE);
         itemCover = intent.getStringExtra(EXTRA_COVER);
 
@@ -374,6 +380,7 @@ public class ChatActivity extends AppCompatActivity {
         if (value.peer != null && value.peer.nickname != null) {
             peerName = value.peer.nickname;
             peerAvatar = value.peer.avatarUrl;
+            peerId = value.peer.id;
         }
         if (value.item != null) {
             itemId = value.item.id;
@@ -1238,6 +1245,11 @@ public class ChatActivity extends AppCompatActivity {
         return card;
     }
 
+    /** 点对方的名字或头像看对方主页。 */
+    private void openPeerProfile() {
+        com.linlijiewu.app.ui.profile.UserProfileActivity.open(this, peerId, peerName, peerAvatar);
+    }
+
     private TextView avatarView() {
         TextView avatar = new TextView(this, null, 0, R.style.Avatar);
         avatar.setTextSize(13);
@@ -1245,6 +1257,9 @@ public class ChatActivity extends AppCompatActivity {
         params.setMarginEnd(Ui.dp(this, 8));
         avatar.setLayoutParams(params);
         Avatars.bind(avatar, peerName, peerAvatar);
+        avatar.setOnClickListener(v -> openPeerProfile());
+        avatar.setContentDescription(getString(R.string.user_profile_open_cd, peerName));
+        avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         return avatar;
     }
 

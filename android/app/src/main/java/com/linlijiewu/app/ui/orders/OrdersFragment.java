@@ -178,7 +178,8 @@ public class OrdersFragment extends Fragment {
             button.setVisibility(View.VISIBLE);
             button.setOnClickListener(v -> startActivity(ChatActivity.intent(requireContext(),
                     order.conversationId, peerName, itemId, itemTitle, cover, order.id)
-                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl)));
+                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl)
+                        .putExtra(ChatActivity.EXTRA_PEER_ID, peer == null ? 0L : peer.id)));
             return;
         }
         if (ownerView || itemId <= 0) {
@@ -196,7 +197,8 @@ public class OrdersFragment extends Fragment {
                 startActivity(ChatActivity.intent(requireContext(), value.id,
                         value.peer == null ? peerName : value.peer.nickname,
                         itemId, itemTitle, cover, order.id)
-                        .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl));
+                        .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl)
+                        .putExtra(ChatActivity.EXTRA_PEER_ID, peer == null ? 0L : peer.id));
             }, message -> {
                 button.setEnabled(true);
                 if (binding != null) { Toast.makeText(requireContext(), getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show(); }

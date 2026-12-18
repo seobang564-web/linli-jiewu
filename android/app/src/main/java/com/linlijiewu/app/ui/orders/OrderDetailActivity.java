@@ -143,7 +143,12 @@ public class OrderDetailActivity extends AppCompatActivity {
         binding.copyContact.setEnabled(visible && peer.contact != null && !peer.contact.isEmpty());
         binding.copyContact.setAlpha(binding.copyContact.isEnabled() ? 1f : 0.35f);
         Ui.thumb(binding.thumb, order.item, 14, 0); Ui.viewLarge(binding.thumb, order.item.coverUrl); binding.itemTitle.setText(order.item.title); binding.snapshot.setText(R.string.order_snapshot_real);
-        binding.infoRows.removeAllViews(); addInfo(R.string.order_due, Ui.date(order.dueAt));
+        binding.infoRows.removeAllViews();
+        // 对方昵称可点，进入对方主页看头像、简介和发布的物品
+        addInfo(order.owner.id == Session.userId(this) ? R.string.order_peer_borrower : R.string.order_peer_owner,
+                getString(R.string.order_peer_value, peer.nickname == null ? "" : peer.nickname))
+                .setOnClickListener(v -> com.linlijiewu.app.ui.profile.UserProfileActivity.open(this, peer.id, peer.nickname, peer.avatarUrl));
+        addInfo(R.string.order_due, Ui.date(order.dueAt));
         addInfo(R.string.order_created, Ui.date(order.createdAt)); addInfo(R.string.order_note, order.note);
         addInfo(R.string.order_no, Long.toString(order.id));
         if (order.cancelReason != null) { addInfo(R.string.order_action_reason, order.cancelReason); }
@@ -163,7 +168,8 @@ public class OrderDetailActivity extends AppCompatActivity {
             binding.contactOwner.setOnClickListener(v -> startActivity(ChatActivity.intent(this,
                     order.conversationId, peer == null ? null : peer.nickname, itemId, itemTitle, cover, order.id)
                     .putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status)
-                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl)));
+                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl)
+                    .putExtra(ChatActivity.EXTRA_PEER_ID, peer == null ? 0L : peer.id)));
             return;
         }
         if (owner || itemId <= 0) {
@@ -179,7 +185,8 @@ public class OrderDetailActivity extends AppCompatActivity {
                 startActivity(ChatActivity.intent(this, value.id,
                         value.peer == null ? (peer == null ? null : peer.nickname) : value.peer.nickname,
                         itemId, itemTitle, cover, order.id).putExtra(ChatActivity.EXTRA_ORDER_STATUS, order.status)
-                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl));
+                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, peer == null ? null : peer.avatarUrl)
+                    .putExtra(ChatActivity.EXTRA_PEER_ID, peer == null ? 0L : peer.id));
             }, message -> {
                 binding.contactOwner.setEnabled(true);
                 Toast.makeText(this, getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show();
@@ -305,7 +312,7 @@ public class OrderDetailActivity extends AppCompatActivity {
         binding.stepFill.setLayoutParams(lp);
     }
 
-    private void addInfo(int label, String value) {
+    private View addInfo(int label, String value) {
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, Ui.dp(this, 7), 0, Ui.dp(this, 7));
         TextView l = new TextView(this, null, 0, R.style.T_Sub);
@@ -319,6 +326,7 @@ public class OrderDetailActivity extends AppCompatActivity {
         row.addView(l, new LinearLayout.LayoutParams(Ui.dp(this, 76), LinearLayout.LayoutParams.WRAP_CONTENT));
         row.addView(v, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         binding.infoRows.addView(row);
+        return row;
     }
 
     private void addLog(String text, String time, boolean latest) {

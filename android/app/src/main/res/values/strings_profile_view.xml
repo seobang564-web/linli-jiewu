@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 邻居主页（接口 v0.8） -->
+    <string name="user_profile_title">邻居主页</string>
+    <string name="user_profile_title_me">我的主页</string>
+    <string name="user_profile_joined">%1$s 加入邻里借物</string>
+    <string name="user_profile_bio_label">个人简介</string>
+    <string name="user_profile_bio_empty">这位邻居还没有写简介</string>
+    <string name="user_profile_bio_empty_me">你还没有写简介，写两句让邻居认识你</string>
+    <string name="user_profile_items">发布的物品</string>
+    <string name="user_profile_items_count">发布的物品 · %1$d</string>
+    <string name="user_profile_items_empty">暂时没有可借的物品</string>
+    <string name="user_profile_items_loading">正在加载…</string>
+    <string name="user_profile_failed">资料加载失败：%1$s，点这里重试</string>
+    <string name="user_profile_items_failed">物品加载失败：%1$s\n点这里重试</string>
+    <string name="user_profile_me_note">这是别人看到的样子。联系方式不会显示在这里。</string>
+    <string name="user_profile_edit">编辑资料</string>
+    <string name="user_profile_avatar_cd">头像，点击查看大图</string>
+    <string name="user_profile_open_cd">查看 %1$s 的主页</string>
+    <string name="detail_owner_profile">主页 ›</string>
+    <string name="order_peer_owner">物主</string>
+    <string name="order_peer_borrower">借用人</string>
+    <string name="order_peer_value">%1$s ›</string>
+
+    <!-- 头像裁剪 -->
+    <string name="avatar_crop_title">移动和缩放</string>
+    <string name="avatar_crop_hint">拖动、双指缩放，圆圈内就是头像</string>
+    <string name="avatar_crop_done">使用</string>
+    <string name="avatar_crop_saving">正在保存…</string>
+    <string name="avatar_crop_cd">待裁剪的图片</string>
+</resources>

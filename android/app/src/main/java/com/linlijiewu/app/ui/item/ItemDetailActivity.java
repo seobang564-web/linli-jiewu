@@ -109,7 +109,9 @@ public class ItemDetailActivity extends AppCompatActivity {
         binding.ownerMeta.setText(getString(R.string.item_created, item.createdAt == null ? "" : item.createdAt.substring(0, Math.min(10, item.createdAt.length()))));
         binding.navigate.setOnClickListener(v -> MapNavigator.walkTo(this, item.pickupLat, item.pickupLng, item.pickupLabel));
         resolveAddress(item.pickupLat, item.pickupLng);
-        binding.ownerRow.setOnClickListener(v -> chat());
+        binding.ownerRow.setOnClickListener(item.owner == null ? null : v -> com.linlijiewu.app.ui.profile.UserProfileActivity
+                .open(this, item.owner.id, item.owner.nickname, item.owner.avatarUrl));
+        binding.ownerRow.setContentDescription(getString(R.string.user_profile_open_cd, nick));
         binding.contact.setEnabled(true); binding.contact.setText(item.isMine ? R.string.item_manage : R.string.detail_chat);
         binding.contact.setOnClickListener(v -> { if (item.isMine) { menu(); } else { chat(); } });
         boolean available = !item.isMine && status == ItemStatus.AVAILABLE;
@@ -172,7 +174,8 @@ public class ItemDetailActivity extends AppCompatActivity {
                     value.item == null ? item.id : value.item.id,
                     value.item == null ? item.title : value.item.title,
                     value.item == null ? item.coverUrl : value.item.coverUrl, 0)
-                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, value.peer == null ? null : value.peer.avatarUrl));
+                    .putExtra(ChatActivity.EXTRA_PEER_AVATAR, value.peer == null ? null : value.peer.avatarUrl)
+                    .putExtra(ChatActivity.EXTRA_PEER_ID, value.peer == null ? 0L : value.peer.id));
         }, message -> {
             binding.contact.setEnabled(true);
             Toast.makeText(this, getString(R.string.chat_open_failed, message), Toast.LENGTH_LONG).show();

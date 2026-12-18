@@ -99,7 +99,7 @@
                     <TextView android:id="@+id/ownerMeta" style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="12sp" />
                     <TextView android:id="@+id/ownerBio" style="@style/T.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:layout_marginEnd="8dp" android:ellipsize="end" android:maxLines="3" android:textSize="13sp" android:visibility="gone" />
                 </LinearLayout>
-                <TextView style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_chat" android:textSize="13sp" />
+                <TextView style="@style/T.Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_owner_profile" android:textSize="13sp" />
             </LinearLayout>
 
             <include layout="@layout/view_watermark" />

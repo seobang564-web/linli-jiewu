@@ -50,6 +50,12 @@ public interface LinliApi {
     Call<ApiResponse<AuthData.User>> me();
     @PUT("users/me")
     Call<ApiResponse<AuthData.User>> updateMe(@Body AuthData.Profile request);
+    /** v0.8：他人的公开资料，游客可看。 */
+    @GET("users/{id}")
+    Call<ApiResponse<AuthData.PublicProfile>> user(@Path("id") long id);
+    /** v0.8：他人发布且未下架的物品。 */
+    @GET("users/{id}/items")
+    Call<ApiResponse<ItemData.Page>> userItems(@Path("id") long id, @Query("page") int page, @Query("size") int size);
     @GET("items/{id}")
     Call<ApiResponse<ItemData>> item(@Path("id") long id);
     @POST("items")
