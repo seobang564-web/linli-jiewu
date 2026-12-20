@@ -141,6 +141,7 @@ public class OrdersFragment extends Fragment {
             row.secondary.setText(R.string.orders_delete_short);
             row.secondary.setVisibility(status.isActive() ? View.GONE : View.VISIBLE);
             row.secondary.setOnClickListener(v -> confirmDelete(order));
+            row.chat.setContentDescription(getString(OrderTexts.contact(ownerView)));
             bindChat(row.chat, order, peer);
             row.primary.setText(BorrowActions.forUser(order, Session.userId(requireContext())).isEmpty() ? R.string.order_view : R.string.order_handle);
             View.OnClickListener open = v -> startActivity(OrderDetailActivity.intent(requireContext(), order.id));

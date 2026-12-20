@@ -48,5 +48,10 @@
     <string name="order_hint_completed">借还已完成，物品已恢复可借</string>
     <string name="order_hint_cancelled">申请已取消</string>
     <string name="order_contact_borrower">借用者联系方式</string>
+    <!-- 物主打开自己借出的订单时用的文案；借用者一侧沿用上面不带 _owner 的那几条 -->
+    <string name="order_hint_pending_owner">请确认是否接受这份借用申请</string>
+    <string name="order_hint_borrowing_owner">物品借用中，等待借用者申请归还</string>
+    <string name="order_hint_returning_owner">借用者已申请归还，请验收物品</string>
+    <string name="order_contact_to_borrower">联系借用者</string>
     <string name="borrow_notice_real">物主接受后显示联系方式。申请有效期为 12 小时，到期后无法接受。</string>
 </resources>
