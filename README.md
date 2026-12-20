@@ -113,7 +113,7 @@ macOS / Linux 也可直接在 `android/` 下运行 `./gradlew assembleDebug`。
 - APK：`android/app/build/outputs/apk/debug/app-debug.apk`
 - 服务端构建产物为 `server/target/app.jar`。运行 `.\scripts\Package-Server.ps1 -Week 5`，再运行 `.\scripts\Package-Week4Validation.ps1 -Week 5` 生成同批次部署包和验收包。旧环境先备份、依次执行 `002_images.sql`、`003_chat_attachments.sql` 和 `004_profile_recovery_orders.sql`，再更新服务。详见[部署说明](docs/部署说明.md)。
 
-测试：服务端 `cd server && ./mvnw test`（95 项，H2 内存库，不需要 MySQL）；客户端 `cd android && ./gradlew testDebugUnitTest lintDebug`（82 项）。本机数据库升级的测试要连模拟器运行 `./gradlew connectedDebugAndroidTest`，结束时会卸载应用并清除数据，不要在装着正式数据的手机上跑。
+测试：服务端 `cd server && ./mvnw test`（95 项，H2 内存库，不需要 MySQL）；客户端 `cd android && ./gradlew testDebugUnitTest lintDebug`（86 项）。本机数据库升级的测试要连模拟器运行 `./gradlew connectedDebugAndroidTest`，结束时会卸载应用并清除数据，不要在装着正式数据的手机上跑。
 
 本地联调可运行 `scripts/Start-Week2-Smoke.ps1`，使用 H2 测试库和 18080 端口。第五周服务端的本地及云端验收结果见[第五周记录](docs/周记录/第5周.md)。
 
@@ -123,5 +123,5 @@ macOS / Linux 也可直接在 `android/` 下运行 `./gradlew assembleDebug`。
 
 第 5 周聊天补全（PR #14，接口 v0.6）增加历史翻页、真实连接状态、订单状态联动、未读汇总接口以及图片/文件/位置消息；附近检索在 1000 条数据下做了性能测试（MockMvc 与真实 HTTP 两种口径，M1 Pro 本机 + H2 内存库实测 p95 均 ≤ 3.6 ms，不代表生产服务器耗时），见 [第 5 周记录](docs/周记录/第5周.md)。本地运行 `cd server && ./mvnw test` 即可，时区相关测试的数据显式使用上海时间，非 UTC+8 的电脑上也能通过。
 
-第 6 周（PR #18–#20，接口 v0.7 → v0.8）把个人中心的占位入口全部做成真实功能，并按试用反馈补了密保找回、头像与简介、收藏、多份草稿、看图与保存、订单搜索与删除、邻居主页和头像裁剪。v0.7 需要先执行 `004_profile_recovery_orders.sql` 再更换 JAR；v0.8 只新增接口，不需要迁移。两次都要先更新服务端、最后再分发 APK。迁移脚本 004 尚未在真实 MySQL 上执行过，这两个版本是否已部署到云端以部署负责人的记录为准，部署前请先在隔离库演练，见[第 6 周记录](docs/周记录/第6周.md)。
+第 6 周（PR #18–#22，接口 v0.7 → v0.8）把个人中心的占位入口全部做成真实功能，并按试用反馈补了密保找回、头像与简介、收藏、多份草稿、看图与保存、订单搜索与删除、邻居主页和头像裁剪。v0.7 需要先执行 `004_profile_recovery_orders.sql` 再更换 JAR；v0.8 只新增接口，不需要迁移。两次都要先更新服务端、最后再分发 APK。2026-12-18 已把 v0.8 部署到云端：数据库沿用已执行过 004 的结构，公网健康检查、公开资料、他人物品列表和分页上限校验均通过，打包时另有 23 项隔离 MySQL 回归；新版在实体手机上的交互回归尚未补录。产物校验值和验收明细见[第 6 周记录](docs/周记录/第6周.md)。新搭环境或从旧版升级时，仍按上面的顺序先备份、执行迁移、再更换 JAR。
 
