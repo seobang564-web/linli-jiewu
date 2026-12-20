@@ -117,16 +117,9 @@ public class OrderDetailActivity extends AppCompatActivity {
         order = value;
         BorrowStatus status = BorrowStatus.valueOf(order.status);
         binding.statusTitle.setText(getString(status.label) + (order.overdue ? " · " + getString(R.string.order_overdue) : ""));
-        int hint;
-        switch (status) {
-            case PENDING: hint = R.string.order_hint_pending; break;
-            case ACCEPTED: hint = R.string.order_hint_accepted; break;
-            case BORROWING: hint = R.string.order_hint_borrowing; break;
-            case RETURNING: hint = R.string.order_hint_returning; break;
-            case COMPLETED: hint = R.string.order_hint_completed; break;
-            default: hint = R.string.order_hint_cancelled;
-        }
-        binding.statusHint.setText(hint);
+        boolean mine = order.owner != null && order.owner.id == Session.userId(this);
+        binding.statusHint.setText(OrderTexts.hint(status, mine));
+        binding.contactOwner.setText(OrderTexts.contact(mine));
         renderSteps(status == BorrowStatus.CANCELLED ? 0 : status.ordinal());
         binding.steps.setVisibility(status == BorrowStatus.CANCELLED ? View.GONE : View.VISIBLE);
         binding.stepTrack.setVisibility(status == BorrowStatus.CANCELLED ? View.GONE : View.VISIBLE);
